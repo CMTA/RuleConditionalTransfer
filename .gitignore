@@ -1,0 +1,15 @@
+# Foundry
+out/
+cache/
+broadcast/
+lcov.info
+/coverage/
+
+# Hardhat
+node_modules/
+artifacts/
+cache_hardhat/
+
+# Environment
+.env
+.env.*

@@ -1,5 +1,11 @@
 {
+  "name": "rule-conditional-transfer",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MPL-2.0",
   "scripts": {
+    "hardhat:compile": "npx hardhat compile",
+    "hardhat:test": "npx hardhat test test/hardhat/smoke.test.js",
     "lint:sol": "npx solium -d src",
     "lint:sol:fix": "npx solium -d src --fix",
     "lint:sol:test": "npx solium -d test",
@@ -15,11 +21,13 @@
     "docgen": "npx hardhat docgen"
   },
   "devDependencies": {
-    "@nomicfoundation/hardhat-foundry": "^1.0.1",
+    "@nomicfoundation/hardhat-foundry": "^1.2.1",
+    "@nomicfoundation/hardhat-toolbox": "^6.1.2",
     "ethlint": "^1.2.5",
+    "hardhat": "^2.30.0",
     "prettier-plugin-solidity": "^1.0.0-rc.1",
     "sol2uml": "^2.5.20",
-    "solidity-docgen": "^0.6.0-beta.35",
+    "solidity-docgen": "^0.6.0-beta.36",
     "surya": "^0.4.6"
   }
 }
