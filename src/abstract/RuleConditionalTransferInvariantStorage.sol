@@ -1,19 +1,44 @@
 // SPDX-License-Identifier: MPL-2.0
 
-pragma solidity ^0.8.20;
-import "OZ/token/ERC20/IERC20.sol";
+pragma solidity ^0.8.27;
 
-import "../../validation/abstract/RuleCommonInvariantStorage.sol";
-import "src/rules/validation/RuleWhitelist.sol";
+/* ==== OpenZeppelin === */
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+/* ==== Rules === */
+import {IAddressList} from "Rules/rules/interfaces/IAddressList.sol";
+import {RuleBindingInvariantStorage} from "Rules/rules/operation/abstract/RuleBindingInvariantStorage.sol";
+import {
+    RuleConditionalTransferInvariantStorage as RuleConditionalTransferCodeStorage
+} from "Rules/rules/operation/abstract/RuleConditionalTransferInvariantStorage.sol";
+import {RuleSharedInvariantStorage} from "Rules/rules/validation/abstract/invariant/RuleSharedInvariantStorage.sol";
 
+/**
+ * @title RuleConditionalTransferInvariantStorage
+ * @notice Types, events and errors of the rule.
+ * @dev The restriction codes and their messages come from CMTA/Rules, because a RuleEngine answers
+ * `messageForTransferRestriction` from the first rule claiming a code:
+ * - 46 `CODE_TRANSFER_REQUEST_NOT_APPROVED`, shared with `RuleConditionalTransferLight`;
+ * - 85 `CODE_RULE_NOT_BOUND`, shared with the other stateful rules.
+ */
 abstract contract RuleConditionalTransferInvariantStorage is
-    RuleCommonInvariantStorage
+    RuleSharedInvariantStorage,
+    RuleBindingInvariantStorage,
+    RuleConditionalTransferCodeStorage
 {
+    /* ============ Enum ============ */
+    enum STATUS {
+        NONE,
+        WAIT,
+        APPROVED,
+        DENIED,
+        EXECUTED
+    }
+
     /* ============ Struct ============ */
     /**
-     * perform automatically a transfer if the transfer request is approved.
-     * To perform the transfer, the token holder has to approve the rule to spend tokens on his behalf (standard ERC-20 approval).
-     * If the allowance is not sufficient, the request will be approved, but without performing the transfer.
+     * @dev Performs the transfer automatically when the operator approves a request.
+     * The token holder must first approve the rule to spend their tokens (standard ERC-20 approval).
+     * If the allowance is not sufficient, the request is approved without performing the transfer.
      */
     struct AUTOMATIC_TRANSFER {
         bool isActivate;
@@ -64,31 +89,9 @@ abstract contract RuleConditionalTransferInvariantStorage is
         uint256 maxTime;
         STATUS status;
     }
-    /* ============ Enum ============ */
-    enum STATUS {
-        NONE,
-        WAIT,
-        APPROVED,
-        DENIED,
-        EXECUTED
-    }
-
-    /* ============ Role ============ */
-    bytes32 public constant RULE_ENGINE_CONTRACT_ROLE =
-        keccak256("RULE_ENGINE_CONTRACT_ROLE");
-    bytes32 public constant RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE =
-        keccak256("RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE");
-
-    /* ============ State variables ============ */
-    string constant TEXT_TRANSFER_REQUEST_NOT_APPROVED =
-        "The request is not approved";
-    // Code
-    // It is very important that each rule uses an unique code
-    uint8 public constant CODE_TRANSFER_REQUEST_NOT_APPROVED = 51;
 
     /* ============ Custom error ============ */
-    error RuleConditionalTransfer_AdminWithAddressZeroNotAllowed();
-    error RuleConditionalTransfer_TransferAlreadyApproved();
+    /* ==== Requests === */
     error RuleConditionalTransfer_Wrong_Status();
     error RuleConditionalTransfer_timeExceeded();
     error RuleConditionalTransfer_TransferDenied();
@@ -98,45 +101,42 @@ abstract contract RuleConditionalTransferInvariantStorage is
     error RuleConditionalTransfer_CannotDeniedPartially();
     error RuleConditionalTransfer_InvalidLengthArray();
     error RuleConditionalTransfer_EmptyArray();
+    /// @notice A transfer of zero tokens never needs an approval, so a request for it is meaningless.
+    error RuleConditionalTransfer_ZeroValueNotAllowed();
+    /* ==== Transfer === */
+    /// @notice The transfer has no valid approved request.
+    error RuleConditionalTransfer_InvalidTransfer(address rule, address from, address to, uint256 value, uint8 code);
+    /// @notice The caller is neither the bound token nor the bound RuleEngine.
+    error RuleConditionalTransfer_TransferExecutorUnauthorized(address account);
+    /**
+     * @notice The automatic transfer succeeded, but this rule was not called back.
+     * @dev The configured token does not use this rule, or a binding is missing. Without this check, the
+     * approval would survive the transfer and allow a second one.
+     */
+    error RuleConditionalTransfer_ApprovalNotConsumed(address token, address from, address to, uint256 value);
+    /* ==== Configuration === */
+    error RuleConditionalTransfer_TokenAlreadyBound();
+    error RuleConditionalTransfer_RuleEngineAddressZeroNotAllowed();
+    error RuleConditionalTransfer_RuleEngineAlreadyBound();
+    error RuleConditionalTransfer_RuleEngineNotBound();
+    /// @notice The address is not an allow-list from CMTA/Rules (a deny-list would invert its meaning).
+    error RuleConditionalTransfer_InvalidWhitelist(address whitelist);
 
     /* ============ Events ============ */
+    /* ==== Requests === */
     event transferProcessed(
-        bytes32 indexed key,
-        address indexed from,
-        address indexed to,
-        uint256 value,
-        uint256 id
+        bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id
     );
-    event transferWaiting(
-        bytes32 indexed key,
-        address indexed from,
-        address indexed to,
-        uint256 value,
-        uint256 id
-    );
-    event transferApproved(
-        bytes32 indexed key,
-        address indexed from,
-        address indexed to,
-        uint256 value,
-        uint256 id
-    );
-    event transferDenied(
-        bytes32 indexed key,
-        address indexed from,
-        address indexed to,
-        uint256 value,
-        uint256 id
-    );
-    event transferReset(
-        bytes32 indexed key,
-        address indexed from,
-        address indexed to,
-        uint256 value,
-        uint256 id
-    );
-
-    event WhitelistConditionalTransfer(
-        RuleWhitelist indexed whitelistConditionalTransfer
-    );
+    event transferWaiting(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
+    event transferApproved(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
+    event transferDenied(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
+    event transferReset(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
+    /* ==== Configuration === */
+    event WhitelistConditionalTransfer(IAddressList indexed whitelistConditionalTransfer);
+    event RuleEngineBound(address indexed ruleEngine);
+    event RuleEngineUnbound(address indexed ruleEngine);
+    event IssuanceOptionsUpdated(ISSUANCE issuance);
+    event TimeLimitUpdated(TIME_LIMIT timeLimit);
+    event AutomaticApprovalUpdated(AUTOMATIC_APPROVAL automaticApproval);
+    event AutomaticTransferUpdated(AUTOMATIC_TRANSFER automaticTransfer);
 }

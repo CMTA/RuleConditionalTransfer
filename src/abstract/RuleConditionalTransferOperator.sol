@@ -1,37 +1,60 @@
 // SPDX-License-Identifier: MPL-2.0
 
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.27;
 
-import "OZ/access/AccessControl.sol";
-import "./RuleConditionalTransferInvariantStorage.sol";
-import "OZ/token/ERC20/utils/SafeERC20.sol";
+/* ==== OpenZeppelin === */
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {ERC165Checker} from "@openzeppelin/contracts/utils/introspection/ERC165Checker.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
+/* ==== Rules === */
+import {IAddressList, IAddressListPolarity} from "Rules/rules/interfaces/IAddressList.sol";
+import {AddressListInterfaceId} from "Rules/rules/interfaces/library/AddressListInterfaceId.sol";
+/* ==== Rule === */
+import {RuleConditionalTransferInvariantStorage} from "./RuleConditionalTransferInvariantStorage.sol";
 
 /**
- * @title Restricted functions
+ * @title RuleConditionalTransferOperator
+ * @notice Request storage, and the functions restricted to the rule operator.
  */
-abstract contract RuleConditionalTransferOperator is
-    AccessControl,
-    RuleConditionalTransferInvariantStorage
-{
-    // Security
+abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInvariantStorage {
     using SafeERC20 for IERC20;
+
     /* ============ State Variables ============ */
     OPTION public options;
+    /// @notice Id of the next request, equal to the number of requests created.
     uint256 public requestId;
     mapping(uint256 => bytes32) public IdToKey;
     mapping(bytes32 => TransferRequest) public transferRequests;
-    RuleWhitelist public whitelistConditionalTransfer;
+    /// @notice A transfer needs no request if `from` and `to` are both in this list.
+    IAddressList public whitelistConditionalTransfer;
+
+    /* ============ Modifier ============ */
+    modifier onlyRuleOperator() {
+        _authorizeRuleOperator();
+        _;
+    }
 
     /*//////////////////////////////////////////////////////////////
                             PUBLIC/EXTERNAL FUNCTIONS
     //////////////////////////////////////////////////////////////*/
 
+    /* ============ Options ============ */
     /**
-     * @notice set a whitelist. A transfer does not need of an approved request if from and to are in the whitelist
+     * @notice Set a whitelist. A transfer does not need an approved request if from and to are in the whitelist
+     * @dev Requires an allow-list from CMTA/Rules (`RuleWhitelist`), checked with ERC-165.
+     * @param newWhitelistConditionalTransfer the whitelist, or the zero address to remove it
      */
-    function setConditionalWhitelist(
-        RuleWhitelist newWhitelistConditionalTransfer
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
+    function setConditionalWhitelist(IAddressList newWhitelistConditionalTransfer) public virtual onlyRuleOperator {
+        address list = address(newWhitelistConditionalTransfer);
+        if (list != address(0)) {
+            require(
+                ERC165Checker.supportsInterface(list, AddressListInterfaceId.IADDRESS_LIST_INTERFACE_ID)
+                    && ERC165Checker.supportsInterface(list, AddressListInterfaceId.IADDRESS_LIST_POLARITY_INTERFACE_ID)
+                    && IAddressListPolarity(list).isAllowList(),
+                RuleConditionalTransfer_InvalidWhitelist(list)
+            );
+        }
         whitelistConditionalTransfer = newWhitelistConditionalTransfer;
         emit WhitelistConditionalTransfer(newWhitelistConditionalTransfer);
     }
@@ -39,105 +62,52 @@ abstract contract RuleConditionalTransferOperator is
     /**
      * @notice set/unset the issuance options (mint & burn)
      */
-    function setIssuanceOptions(
-        ISSUANCE calldata issuance_
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
-        if (
-            options.issuance.authorizedMintWithoutApproval !=
-            issuance_.authorizedMintWithoutApproval
-        ) {
-            options.issuance.authorizedMintWithoutApproval = issuance_
-                .authorizedMintWithoutApproval;
-        }
-        if (
-            options.issuance.authorizedBurnWithoutApproval !=
-            issuance_.authorizedBurnWithoutApproval
-        ) {
-            options.issuance.authorizedBurnWithoutApproval = issuance_
-                .authorizedBurnWithoutApproval;
-        }
+    function setIssuanceOptions(ISSUANCE calldata issuance_) public virtual onlyRuleOperator {
+        options.issuance = issuance_;
+        emit IssuanceOptionsUpdated(issuance_);
     }
 
     /**
      * @notice set/unset the option to perform the transfer if the request is approved by the rule operator.
      * To perform the transfer, the token holder has to approve the rule to spend tokens on his behalf (standard ERC-20 approval).
      * If the allowance is not sufficient, the request will be approved, but without performing the transfer.
+     * @dev `cmtat` must be the token which uses this rule: an approval reverts if its transfer does not
+     * call the rule back.
      */
-    function setAutomaticTransfer(
-        AUTOMATIC_TRANSFER calldata automaticTransfer_
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
-        if (
-            automaticTransfer_.isActivate !=
-            options.automaticTransfer.isActivate
-        ) {
-            options.automaticTransfer.isActivate = automaticTransfer_
-                .isActivate;
-        }
-        // No need to put the cmtat to zero to deactivate automaticTransfer
-        if (
-            address(automaticTransfer_.cmtat) !=
-            address(options.automaticTransfer.cmtat)
-        ) {
-            options.automaticTransfer.cmtat = automaticTransfer_.cmtat;
-        }
+    function setAutomaticTransfer(AUTOMATIC_TRANSFER calldata automaticTransfer_) public virtual onlyRuleOperator {
+        options.automaticTransfer = automaticTransfer_;
+        emit AutomaticTransferUpdated(automaticTransfer_);
     }
 
     /**
-     * @notice set time limit for new requests (Approval and transfer)
-     * timeLimitToApprove: time limit for an operator to approve a request
-     * timeLimitToTransfer: once a request is approved, time limit for the token holder to perform the transfer
+     * @notice set the time limits (approval and transfer)
+     * timeLimitToApprove: time limit for an operator to approve a request, applies also to waiting requests
+     * timeLimitToTransfer: once a request is approved, time limit for the token holder to perform the transfer.
+     * Requests already approved keep their deadline.
      */
-    function setTimeLimit(
-        TIME_LIMIT memory timeLimit_
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
-        if (
-            options.timeLimit.timeLimitToApprove !=
-            timeLimit_.timeLimitToApprove
-        ) {
-            options.timeLimit.timeLimitToApprove = timeLimit_
-                .timeLimitToApprove;
-        }
-        if (
-            options.timeLimit.timeLimitToTransfer !=
-            timeLimit_.timeLimitToTransfer
-        ) {
-            options.timeLimit.timeLimitToTransfer = timeLimit_
-                .timeLimitToTransfer;
-        }
+    function setTimeLimit(TIME_LIMIT calldata timeLimit_) public virtual onlyRuleOperator {
+        options.timeLimit = timeLimit_;
+        emit TimeLimitUpdated(timeLimit_);
     }
 
     /**
      * @notice  If the transfer is not approved or denied within {timeLimitBeforeAutomaticApproval},
      * the request is considered as approved during a transfer.
-     *
      */
-    function setAutomaticApproval(
-        AUTOMATIC_APPROVAL memory automaticApproval_
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
-        if (
-            options.automaticApproval.isActivate !=
-            automaticApproval_.isActivate
-        ) {
-            options.automaticApproval.isActivate = automaticApproval_
-                .isActivate;
-        }
-        if (
-            options.automaticApproval.timeLimitBeforeAutomaticApproval !=
-            automaticApproval_.timeLimitBeforeAutomaticApproval
-        ) {
-            options
-                .automaticApproval
-                .timeLimitBeforeAutomaticApproval = automaticApproval_
-                .timeLimitBeforeAutomaticApproval;
-        }
+    function setAutomaticApproval(AUTOMATIC_APPROVAL calldata automaticApproval_) public virtual onlyRuleOperator {
+        options.automaticApproval = automaticApproval_;
+        emit AutomaticApprovalUpdated(automaticApproval_);
     }
 
+    /* ============ Requests ============ */
     /**
      * @notice create a transfer request directly approved
      */
-    function createTransferRequestWithApproval(
-        TransferRequestKeyElement calldata keyElement
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
+    function createTransferRequestWithApproval(TransferRequestKeyElement calldata keyElement)
+        public
+        virtual
+        onlyRuleOperator
+    {
         _createTransferRequestWithApproval(keyElement);
     }
 
@@ -151,64 +121,39 @@ abstract contract RuleConditionalTransferOperator is
         TransferRequestKeyElement calldata keyElement,
         uint256 partialValue,
         bool isApproved
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
+    ) public virtual onlyRuleOperator {
         _approveTransferRequestKeyElement(keyElement, partialValue, isApproved);
     }
 
     /**
-     * @notice approve a transferRequestby using its id
+     * @notice approve a transferRequest by using its id
      */
-    function approveTransferRequestWithId(
-        uint256 requestId_,
-        bool isApproved
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
-        if (requestId_ + 1 > requestId) {
-            revert RuleConditionalTransfer_InvalidId();
-        }
-        TransferRequest memory transferRequest = transferRequests[
-            IdToKey[requestId_]
-        ];
-        _approveRequest(transferRequest, isApproved);
+    function approveTransferRequestWithId(uint256 requestId_, bool isApproved) public virtual onlyRuleOperator {
+        _checkRequestId(requestId_);
+        _approveRequest(IdToKey[requestId_], isApproved);
     }
 
     /**
      * @notice reset to None the status of a request
      */
-    function resetRequestStatus(
-        uint256 requestId_
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
-        if (requestId_ + 1 > requestId) {
-            revert RuleConditionalTransfer_InvalidId();
-        }
-        bytes32 key = IdToKey[requestId_];
-        _resetRequestStatus(key);
+    function resetRequestStatus(uint256 requestId_) public virtual onlyRuleOperator {
+        _checkRequestId(requestId_);
+        _resetRequestStatus(IdToKey[requestId_]);
     }
 
     /* ============ Batch function ============ */
     /**
      * @notice Batch version of {approveTransferRequestWithId}
      */
-    function approveTransferRequestBatchWithId(
-        uint256[] calldata requestId_,
-        bool[] calldata isApproved
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
-        if (requestId_.length == 0) {
-            revert RuleConditionalTransfer_EmptyArray();
-        }
-        if (requestId_.length != isApproved.length) {
-            revert RuleConditionalTransfer_InvalidLengthArray();
-        }
-        // Check id validity before performing actions
-        for (uint256 i = 0; i < requestId_.length; ++i) {
-            if (requestId_[i] + 1 > requestId) {
-                revert RuleConditionalTransfer_InvalidId();
-            }
-        }
-        for (uint256 i = 0; i < requestId_.length; ++i) {
-            TransferRequest memory transferRequest = transferRequests[
-                IdToKey[requestId_[i]]
-            ];
-            _approveRequest(transferRequest, isApproved[i]);
+    function approveTransferRequestBatchWithId(uint256[] calldata requestIds, bool[] calldata isApproved)
+        public
+        virtual
+        onlyRuleOperator
+    {
+        require(requestIds.length != 0, RuleConditionalTransfer_EmptyArray());
+        require(requestIds.length == isApproved.length, RuleConditionalTransfer_InvalidLengthArray());
+        for (uint256 i = 0; i < requestIds.length; ++i) {
+            approveTransferRequestWithId(requestIds[i], isApproved[i]);
         }
     }
 
@@ -219,34 +164,26 @@ abstract contract RuleConditionalTransferOperator is
         TransferRequestKeyElement[] calldata keyElements,
         uint256[] calldata partialValues,
         bool[] calldata isApproved
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
-        if (keyElements.length == 0) {
-            revert RuleConditionalTransfer_EmptyArray();
-        }
-        if (
-            (keyElements.length != partialValues.length) ||
-            (partialValues.length != isApproved.length)
-        ) {
-            revert RuleConditionalTransfer_InvalidLengthArray();
-        }
+    ) public virtual onlyRuleOperator {
+        require(keyElements.length != 0, RuleConditionalTransfer_EmptyArray());
+        require(
+            keyElements.length == partialValues.length && partialValues.length == isApproved.length,
+            RuleConditionalTransfer_InvalidLengthArray()
+        );
         for (uint256 i = 0; i < keyElements.length; ++i) {
-            _approveTransferRequestKeyElement(
-                keyElements[i],
-                partialValues[i],
-                isApproved[i]
-            );
+            _approveTransferRequestKeyElement(keyElements[i], partialValues[i], isApproved[i]);
         }
     }
 
     /**
      * @notice Batch version of {createTransferRequestWithApproval}
      */
-    function createTransferRequestWithApprovalBatch(
-        TransferRequestKeyElement[] calldata keyElements
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
-        if (keyElements.length == 0) {
-            revert RuleConditionalTransfer_EmptyArray();
-        }
+    function createTransferRequestWithApprovalBatch(TransferRequestKeyElement[] calldata keyElements)
+        public
+        virtual
+        onlyRuleOperator
+    {
+        require(keyElements.length != 0, RuleConditionalTransfer_EmptyArray());
         for (uint256 i = 0; i < keyElements.length; ++i) {
             _createTransferRequestWithApproval(keyElements[i]);
         }
@@ -255,219 +192,163 @@ abstract contract RuleConditionalTransferOperator is
     /**
      * @notice Batch version of {resetRequestStatus}
      */
-    function resetRequestStatusBatch(
-        uint256[] memory requestIds
-    ) public onlyRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE) {
-        if (requestIds.length == 0) {
-            revert RuleConditionalTransfer_EmptyArray();
-        }
-        // Check id validity before performing actions
+    function resetRequestStatusBatch(uint256[] calldata requestIds) public virtual onlyRuleOperator {
+        require(requestIds.length != 0, RuleConditionalTransfer_EmptyArray());
         for (uint256 i = 0; i < requestIds.length; ++i) {
-            if (requestIds[i] + 1 > requestId) {
-                revert RuleConditionalTransfer_InvalidId();
-            }
+            resetRequestStatus(requestIds[i]);
         }
-        for (uint256 i = 0; i < requestIds.length; ++i) {
-            bytes32 key = IdToKey[requestIds[i]];
-            _resetRequestStatus(key);
-        }
-    }
-
-    /* ============ ACCESS CONTROL ============ */
-    /**
-     * @dev Returns `true` if `account` has been granted `role`.
-     */
-    function hasRole(
-        bytes32 role,
-        address account
-    ) public view virtual override(AccessControl) returns (bool) {
-        // The Default Admin has all roles
-        if (AccessControl.hasRole(DEFAULT_ADMIN_ROLE, account)) {
-            return true;
-        }
-        return AccessControl.hasRole(role, account);
     }
 
     /*//////////////////////////////////////////////////////////////
                             INTERNAL FUNCTIONS
     //////////////////////////////////////////////////////////////*/
+
     function _approveTransferRequestKeyElement(
         TransferRequestKeyElement calldata keyElement,
         uint256 partialValue,
         bool isApproved
-    ) internal {
-        if (partialValue > keyElement.value) {
-            revert RuleConditionalTransfer_InvalidValueApproved();
-        }
-        bytes32 key = keccak256(
-            abi.encode(keyElement.from, keyElement.to, keyElement.value)
-        );
-        TransferRequest memory transferRequest = transferRequests[key];
+    ) internal virtual {
+        require(partialValue <= keyElement.value, RuleConditionalTransfer_InvalidValueApproved());
+        bytes32 key = _requestKey(keyElement.from, keyElement.to, keyElement.value);
         if (partialValue > 0) {
-            if (!isApproved) {
-                revert RuleConditionalTransfer_CannotDeniedPartially();
-            }
-            // Denied the first request
-            _approveRequest(transferRequest, false);
-            // Create new request
+            require(isApproved, RuleConditionalTransfer_CannotDeniedPartially());
+            // Deny the initial request
+            _approveRequest(key, false);
+            // Create a new request, already approved, for the partial value
             _createTransferRequestWithApproval(
-                TransferRequestKeyElement({
-                    from: keyElement.from,
-                    to: keyElement.to,
-                    value: partialValue
-                })
+                TransferRequestKeyElement({from: keyElement.from, to: keyElement.to, value: partialValue})
             );
         } else {
-            _approveRequest(transferRequest, isApproved);
+            _approveRequest(key, isApproved);
         }
-    }
-
-    function _createTransferRequestWithApproval(
-        TransferRequestKeyElement memory keyElement_
-    ) internal {
-        // WAIT => Will overwrite
-        // APPROVED => will overwrite previous status with a new delay
-        // DENIED => will overwrite
-        bytes32 key = keccak256(
-            abi.encode(keyElement_.from, keyElement_.to, keyElement_.value)
-        );
-        if (_checkRequestStatus(key)) {
-            // Only if it is a new request
-            TransferRequest memory newTransferApproval = TransferRequest({
-                key: key,
-                id: requestId,
-                keyElement: keyElement_,
-                askTime: 0,
-                // Warning: overflow possible if timeLimitToTransfer == max(uint256)
-                maxTime: block.timestamp +
-                    options.timeLimit.timeLimitToTransfer,
-                status: STATUS.APPROVED
-            });
-            transferRequests[key] = newTransferApproval;
-            IdToKey[requestId] = key;
-            emit transferApproved(
-                key,
-                keyElement_.from,
-                keyElement_.to,
-                keyElement_.value,
-                requestId
-            );
-            ++requestId;
-        } else {
-            // Overwrite previous approval
-            // Warning: overflow possible if timeLimitToTransfer == max(uint256)
-            transferRequests[key].maxTime =
-                block.timestamp +
-                options.timeLimit.timeLimitToTransfer;
-            transferRequests[key].status = STATUS.APPROVED;
-            emit transferApproved(
-                key,
-                keyElement_.from,
-                keyElement_.to,
-                keyElement_.value,
-                transferRequests[key].id
-            );
-        }
-    }
-
-    function _resetRequestStatus(bytes32 key) internal {
-        transferRequests[key].status = STATUS.NONE;
-        emit transferReset(
-            key,
-            transferRequests[key].keyElement.from,
-            transferRequests[key].keyElement.to,
-            transferRequests[key].keyElement.value,
-            transferRequests[key].id
-        );
     }
 
     /**
-    * @dev check if it is a new request or not
-    */
-    function _checkRequestStatus(bytes32 key) internal view returns (bool) {
-        // Status NONE not enough because reset is possible
-        return
-            (transferRequests[key].status == STATUS.NONE) &&
-            (transferRequests[key].key == 0x0);
+     * @dev Overwrites the previous status of the request, whatever it is, with a new time limit.
+     */
+    function _createTransferRequestWithApproval(TransferRequestKeyElement memory keyElement_) internal virtual {
+        bytes32 key = _registerRequest(keyElement_);
+        _setApproved(transferRequests[key]);
     }
 
-    function _approveRequest(
-        TransferRequest memory transferRequest,
-        bool isApproved
-    ) internal {
-        // status
-        if (transferRequest.status != STATUS.WAIT) {
-            revert RuleConditionalTransfer_Wrong_Status();
+    /**
+     * @dev Returns the key of the request, after having created it if it does not exist yet.
+     */
+    function _registerRequest(TransferRequestKeyElement memory keyElement_) internal virtual returns (bytes32 key) {
+        require(keyElement_.value != 0, RuleConditionalTransfer_ZeroValueNotAllowed());
+        key = _requestKey(keyElement_.from, keyElement_.to, keyElement_.value);
+        TransferRequest storage request = transferRequests[key];
+        // The status NONE does not mean that the request is new, because it can have been reset
+        if (request.key == bytes32(0)) {
+            request.key = key;
+            request.id = requestId;
+            request.keyElement = keyElement_;
+            IdToKey[requestId] = key;
+            ++requestId;
         }
+    }
+
+    function _setApproved(TransferRequest storage request) internal virtual {
+        request.status = STATUS.APPROVED;
+        // Saturates: a limit of type(uint256).max means no limit
+        request.maxTime = Math.saturatingAdd(block.timestamp, options.timeLimit.timeLimitToTransfer);
+        emit transferApproved(
+            request.key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id
+        );
+    }
+
+    function _resetRequestStatus(bytes32 key) internal virtual {
+        TransferRequest storage request = transferRequests[key];
+        request.status = STATUS.NONE;
+        emit transferReset(
+            key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id
+        );
+    }
+
+    function _approveRequest(bytes32 key, bool isApproved) internal virtual {
+        TransferRequest storage request = transferRequests[key];
+        require(request.status == STATUS.WAIT, RuleConditionalTransfer_Wrong_Status());
         if (isApproved) {
-            // Time
-            if (
-                block.timestamp >
-                (transferRequest.askTime + options.timeLimit.timeLimitToApprove)
-            ) {
-                revert RuleConditionalTransfer_timeExceeded();
-            }
-            // Set status
-            transferRequests[transferRequest.key].status = STATUS.APPROVED;
-            // Set max time
-            transferRequests[transferRequest.key].maxTime =
-                block.timestamp +
-                options.timeLimit.timeLimitToTransfer;
-            emit transferApproved(
-                transferRequest.key,
-                transferRequest.keyElement.from,
-                transferRequest.keyElement.to,
-                transferRequest.keyElement.value,
-                transferRequests[transferRequest.key].id
+            require(
+                block.timestamp <= Math.saturatingAdd(request.askTime, options.timeLimit.timeLimitToApprove),
+                RuleConditionalTransfer_timeExceeded()
             );
-            if (
-                options.automaticTransfer.isActivate &&
-                address(options.automaticTransfer.cmtat) != address(0)
-            ) {
-                // Transfer with approval
-                // External call
-                if (
-                    options.automaticTransfer.cmtat.allowance(
-                        transferRequest.keyElement.from,
-                        address(this)
-                    ) >= transferRequest.keyElement.value
-                ) {
-                    // Will call the ruleEngine and the rule again...
-                    options.automaticTransfer.cmtat.safeTransferFrom(
-                        transferRequest.keyElement.from,
-                        transferRequest.keyElement.to,
-                        transferRequest.keyElement.value
-                    );
-                }
-            }
+            _setApproved(request);
+            _automaticTransfer(request);
         } else {
-            transferRequests[transferRequest.key].status = STATUS.DENIED;
+            request.status = STATUS.DENIED;
             emit transferDenied(
-                transferRequest.key,
-                transferRequest.keyElement.from,
-                transferRequest.keyElement.to,
-                transferRequest.keyElement.value,
-                transferRequests[transferRequest.key].id
+                key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id
             );
+        }
+    }
+
+    /**
+     * @dev Performs the approved transfer if the option is active and the allowance sufficient.
+     * The request must be approved before the external call: the token calls back this rule, through the
+     * RuleEngine or directly, which consumes the approval.
+     */
+    function _automaticTransfer(TransferRequest storage request) internal virtual {
+        IERC20 token = options.automaticTransfer.cmtat;
+        if (!options.automaticTransfer.isActivate || address(token) == address(0)) {
+            return;
+        }
+        TransferRequestKeyElement memory element = request.keyElement;
+        // A burn can not be performed with transferFrom
+        if (element.to == address(0) || token.allowance(element.from, address(this)) < element.value) {
+            return;
+        }
+        token.safeTransferFrom(element.from, element.to, element.value);
+        if (request.status == STATUS.APPROVED) {
+            // An exempt transfer does not consume its request
+            require(
+                _isExempt(element.from, element.to),
+                RuleConditionalTransfer_ApprovalNotConsumed(address(token), element.from, element.to, element.value)
+            );
+            _updateProcessedTransfer(request);
         }
     }
 
     /**
      * @notice update the request during a transfer
      */
-    function _updateProcessedTransfer(bytes32 key) internal {
+    function _updateProcessedTransfer(TransferRequest storage request) internal virtual {
         // Reset to zero
-        transferRequests[key].maxTime = 0;
-        transferRequests[key].askTime = 0;
+        request.maxTime = 0;
+        request.askTime = 0;
         // Change status
-        transferRequests[key].status = STATUS.EXECUTED;
-        // Emit event
+        request.status = STATUS.EXECUTED;
         emit transferProcessed(
-            key,
-            transferRequests[key].keyElement.from,
-            transferRequests[key].keyElement.to,
-            transferRequests[key].keyElement.value,
-            transferRequests[key].id
+            request.key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id
         );
     }
+
+    /**
+     * @dev Returns true if a transfer between these addresses does not need an approved request:
+     * whitelisted addresses, and mint or burn if authorized by the options
+     */
+    function _isExempt(address from, address to) internal view virtual returns (bool) {
+        if (from == address(0) && options.issuance.authorizedMintWithoutApproval) {
+            return true;
+        }
+        if (to == address(0) && options.issuance.authorizedBurnWithoutApproval) {
+            return true;
+        }
+        IAddressList whitelist = whitelistConditionalTransfer;
+        return address(whitelist) != address(0) && whitelist.isAddressListed(from) && whitelist.isAddressListed(to);
+    }
+
+    function _checkRequestId(uint256 requestId_) internal view virtual {
+        require(requestId_ < requestId, RuleConditionalTransfer_InvalidId());
+    }
+
+    function _requestKey(address from, address to, uint256 value) internal pure virtual returns (bytes32) {
+        return keccak256(abi.encode(from, to, value));
+    }
+
+    /* ============ ACCESS CONTROL ============ */
+    /**
+     * @dev Reverts if the caller is not allowed to manage the requests and the options
+     */
+    function _authorizeRuleOperator() internal view virtual;
 }
