@@ -13,7 +13,8 @@ Here the list of codes used by the different rules
 | RuleSanctionList        | CODE_ADDRESS_TO_IS_SANCTIONED      | 32    |
 | RuleBlacklist           | CODE_ADDRESS_FROM_IS_BLACKLISTED   | 41    |
 | RuleBlacklist           | CODE_ADDRESS_TO_IS_BLACKLISTED     | 42    |
-| RuleConditionalTransfer | CODE_TRANSFER_REQUEST_NOT_APPROVED | 51    |
+| RuleConditionalTransfer | CODE_TRANSFER_REQUEST_NOT_APPROVED | 46    |
+| RuleConditionalTransfer | CODE_RULE_NOT_BOUND                | 85    |
 
 
 

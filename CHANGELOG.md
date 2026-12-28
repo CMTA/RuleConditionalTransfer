@@ -9,13 +9,55 @@ Please follow [https://changelog.md/](https://changelog.md/) conventions.
 - Code: Update the version name, variable VERSION
 - Run linter
 
-> npm run-script lint:all:prettier
+> npm run-script lint:sol:prettier
 
 - Documentation
   - Perform a code coverage and update the files in the corresponding directory [./doc/coverage](./doc/coverage)
   - Perform an audit with several audit tools (Mythril and Slither), update the report in the corresponding directory [./doc/security/audits/tools](./doc/security/audits/tools)
   - Update surya doc by running the 3 scripts in [./doc/script](./doc/script)
   - Update changelog
+
+## v0.2.0
+
+Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1.0 are not migrated: deploy a new rule.
+
+### Dependencies
+
+- Solidity 0.8.39, EVM version *osaka*
+- CMTAT v3.3.0 (v3.0.0 also tested), RuleEngine v3.0.0-rc7, Rules v0.7.0
+- OpenZeppelin Contracts and Contracts Upgradeable v5.7.0, forge-std v1.18.0
+- The dependencies are now git submodules, and the project can also be compiled with Hardhat
+
+### Added
+
+- `RuleConditionalTransferOwnable2Step`: same rule, with an owner instead of roles
+- The rule can be set directly on a CMTAT, without RuleEngine
+- Bindings: `bindToken`, `unbindToken`, `bindRuleEngine`, `unbindRuleEngine`, `ruleEngine`, `isTransferExecutor`, with the role `COMPLIANCE_MANAGER_ROLE`
+- Interfaces of RuleEngine v3 and CMTAT v3: `transferred` with and without spender, `created`, `destroyed`, `canTransfer`, `canTransferFrom`, `detectTransferRestrictionFrom`, and ERC-165
+- `getRequestByStatusInRange` to read a range of requests
+- `version()`, and one event for each option changed
+
+### Changed (breaking)
+
+- The role `RULE_ENGINE_CONTRACT_ROLE` is removed. Only the bound RuleEngine and the bound token can call the transfer functions; one of each at most
+- A refused transfer reverts with `RuleConditionalTransfer_InvalidTransfer` instead of returning false
+- The restriction code is 46 instead of 51, which is used by another rule in CMTA/Rules. New code 85 if the rule is not bound
+- A transfer of zero token is always authorized and does not change any request. Requests for an amount of zero are rejected
+- A transfer without approval (whitelist, mint and burn options) sets the matching open request to `EXECUTED`
+- Once the delay of the automatic approval has passed, the operator can no longer refuse the request. It can still be reset. An explicit approval of such a request does not add a deadline
+- The automatic transfer is skipped if the balance is too low, instead of reverting. The approval reverts if the token does not call the rule back
+- The abstract contract `RuleConditionalTransferInvariantStorage` is renamed `RuleConditionalTransferStorageTypes`: CMTA/Rules has a contract with the same name, which prevents Slither from analyzing the project
+- `setConditionalWhitelist` takes a whitelist from CMTA/Rules and refuses a deny-list
+- A constructor with the zero address as admin reverts with `AccessControlModuleStandalone_AddressZeroNotAllowed`
+
+### Fixed
+
+- A time limit of `type(uint256).max` means no limit, instead of an overflow
+
+### Testing
+
+- Both versions, both topologies and two versions of CMTAT, meta-transactions, fuzzing and invariants
+- Smoke test with Hardhat
 
 ## v0.1.0
 

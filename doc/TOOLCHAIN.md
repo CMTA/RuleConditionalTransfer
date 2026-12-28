@@ -16,6 +16,10 @@ This section concerns the packages installed in the section `devDependencies` of
 
 [Hardhat](https://hardhat.org/) plugin for integration with Foundry
 
+**[hardhat-toolbox](https://hardhat.org/hardhat-runner/plugins/nomicfoundation-hardhat-toolbox)**
+
+Plugins used by the Hardhat smoke test (ethers, chai matchers)
+
 **[Ethlint](https://github.com/duaraghav8/Ethlint)**
 Solidity static analyzer.
 
@@ -41,9 +45,13 @@ Utility tool for smart contract systems.
 
 ## Submodule
 
-**[OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts)**
-OpenZeppelin Contracts
-The version of the library used is available in the [READEME](../README.md)
+- [CMTAT](https://github.com/CMTA/CMTAT), in two versions: the current one, and v3.0.0 for the compatibility tests
+- [RuleEngine](https://github.com/CMTA/RuleEngine)
+- [Rules](https://github.com/CMTA/Rules): shared modules, whitelist and restriction codes
+- [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) and [Contracts Upgradeable](https://github.com/OpenZeppelin/openzeppelin-contracts-upgradeable)
+- [forge-std](https://github.com/foundry-rs/forge-std)
+
+The versions of the libraries used are available in the [README](../README.md)
 
 Warning: 
 - Submodules are not automatically updated when the host repository is updated.  
@@ -74,16 +82,8 @@ npm run-script uml:test
 
 Or only specified contracts
 
-RuleEngine
-
 ```
-npx sol2uml class -i -c src/RuleEngine.sol
-```
-
-Whitelist
-
-```
-npx sol2uml class src/Whitelist.sol
+npx sol2uml class -i -c src/RuleConditionalTransfer.sol
 ```
 
 The related component can be installed with `npm install` (see [package.json](./package.json)). 
@@ -96,19 +96,6 @@ To generate  graphs with Surya, you can run the following command
 
 ```bash
 npm run-script surya:graph
-```
-
-OR
-
-- RuleWhitelist
-
-```bash
- npx surya graph  src/RuleWhitelist.sol | dot -Tpng > surya_graph_Whitelist.png
-```
-- RuleEngine
-
-```bash
-npx surya graph  src/RuleEngine.sol | dot -Tpng > surya_graph_RuleEngine.png
 ```
 
 #### Report
