@@ -13,14 +13,14 @@ import {IAddressList} from "Rules/rules/interfaces/IAddressList.sol";
 import {RuleWhitelist} from "Rules/rules/validation/deployment/RuleWhitelist.sol";
 // RuleConditionalTransfer
 import {RuleConditionalTransfer} from "src/RuleConditionalTransfer.sol";
-import {RuleConditionalTransferInvariantStorage} from "src/abstract/RuleConditionalTransferInvariantStorage.sol";
+import {RuleConditionalTransferStorageTypes} from "src/abstract/RuleConditionalTransferStorageTypes.sol";
 // utils
 import {CMTATDeployment} from "./utils/CMTATDeployment.sol";
 
 /**
  * @title Constants used by the tests
  */
-abstract contract HelperContract is RuleConditionalTransferInvariantStorage {
+abstract contract HelperContract is RuleConditionalTransferStorageTypes {
     // Test result
     uint256 internal resUint256;
     uint8 internal resUint8;

@@ -19,14 +19,16 @@ contract Handler is Test, HelperContract {
         uint256 deadline;
     }
     mapping(bytes32 => Model) internal model;
-    mapping(bytes32 => uint256) internal approvals;
-    mapping(bytes32 => uint256) internal executions;
+    mapping(address => uint256) internal balances;
     bytes32[] public keys;
     bool internal whitelisted;
 
     constructor(CMTATStandardStandalone token, RuleConditionalTransfer rule, RuleWhitelist list) {
         ruleWhitelist = list;
         CMTAT_CONTRACT = token;
+        for (uint256 i = 0; i < 3; ++i) {
+            balances[actors[i]] = token.balanceOf(actors[i]);
+        }
         ruleConditionalTransfer = rule;
     }
 
@@ -77,19 +79,18 @@ contract Handler is Test, HelperContract {
         ruleConditionalTransfer.approveTransferRequestWithId(r.id, approved);
         if (m.status != STATUS.WAIT || late || tooLate) return;
         m.status = approved ? STATUS.APPROVED : STATUS.DENIED;
-        if (approved) {
-            m.deadline = block.timestamp + 30 days;
-            ++approvals[key];
-        }
+        if (approved) m.deadline = block.timestamp + 30 days;
     }
 
     function directApproval(uint256 seed) external {
         (address from, address to, uint256 value, bytes32 key) = _pick(seed);
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.createTransferRequestWithApproval(TransferRequestKeyElement(from, to, value));
-        model[key].status = STATUS.APPROVED;
-        model[key].deadline = block.timestamp + 30 days;
-        ++approvals[key];
+        Model storage m = model[key];
+        // No deadline if the request was already approved automatically
+        bool automatic = m.status == STATUS.WAIT && block.timestamp >= m.askTime + AUTO_DELAY;
+        m.deadline = automatic ? type(uint256).max : block.timestamp + 30 days;
+        m.status = STATUS.APPROVED;
         _track(key);
     }
 
@@ -124,6 +125,17 @@ contract Handler is Test, HelperContract {
         vm.warp(block.timestamp + bound(seed, 1 hours, 10 days));
     }
 
+    /// @dev Goes to the limits of an existing request, or one second before or after
+    function warpToLimit(uint256 seed, uint256 offset) external {
+        if (keys.length == 0) return;
+        Model storage m = model[keys[seed % keys.length]];
+        uint256 limit = m.askTime + ((seed >> 128) % 2 == 0 ? 7 days : AUTO_DELAY);
+        if (m.status == STATUS.APPROVED) limit = m.deadline;
+        if (limit == type(uint256).max) return;
+        limit = limit + (offset % 3) - 1;
+        if (limit > block.timestamp) vm.warp(limit);
+    }
+
     function transfer(uint256 seed, bool existing) external {
         (address from, address to, uint256 value, bytes32 key) = _pick(seed);
         if (existing && keys.length != 0) {
@@ -139,6 +151,8 @@ contract Handler is Test, HelperContract {
         if (exempt) {
             vm.prank(from);
             CMTAT_CONTRACT.transfer(to, value);
+            balances[from] -= value;
+            balances[to] += value;
             // An open request is closed, and does not allow another transfer
             if (m.status == STATUS.WAIT || m.status == STATUS.APPROVED) m.status = STATUS.EXECUTED;
             return;
@@ -158,25 +172,38 @@ contract Handler is Test, HelperContract {
         vm.prank(from);
         CMTAT_CONTRACT.transfer(to, value);
         if (!approved && !automatic) return;
-        // An automatic approval counts as one approval
-        if (automatic) ++approvals[key];
-        ++executions[key];
+        balances[from] -= value;
+        balances[to] += value;
         m.status = STATUS.EXECUTED;
     }
 
     /* ============ Checks ============ */
+    function checkBalances() external view {
+        for (uint256 i = 0; i < 3; ++i) {
+            assertEq(CMTAT_CONTRACT.balanceOf(actors[i]), balances[actors[i]], "balance");
+        }
+    }
+
     function checkModel() external view {
         assertEq(ruleConditionalTransfer.requestId(), keys.length, "one id per key");
         for (uint256 id = 0; id < keys.length; ++id) {
             bytes32 key = ruleConditionalTransfer.IdToKey(id);
             assertEq(key, keys[id], "id to key");
-            (bytes32 storedKey, uint256 storedId, TransferRequestKeyElement memory e,,, STATUS status) =
-                ruleConditionalTransfer.transferRequests(key);
+            (
+                bytes32 storedKey,
+                uint256 storedId,
+                TransferRequestKeyElement memory e,
+                uint256 askTime,
+                uint256 maxTime,
+                STATUS status
+            ) = ruleConditionalTransfer.transferRequests(key);
             assertEq(storedKey, key);
             assertEq(storedId, id);
             assertEq(keccak256(abi.encode(e.from, e.to, e.value)), key);
             assertEq(uint256(status), uint256(model[key].status), "status");
-            assertLe(executions[key], approvals[key], "one transfer at most per approval");
+            if (status == STATUS.WAIT) assertEq(askTime, model[key].askTime, "ask time");
+            if (status == STATUS.APPROVED) assertEq(maxTime, model[key].deadline, "deadline");
+            if (status == STATUS.EXECUTED) assertEq(askTime + maxTime, 0, "times cleared");
         }
     }
 }
@@ -206,8 +233,9 @@ contract RuleConditionalTransferInvariantTest is Test, HelperContract {
         ruleWhitelist.addAddress(ADDRESS1);
         ruleWhitelist.addAddress(ADDRESS2);
         handler = new Handler(CMTAT_CONTRACT, ruleConditionalTransfer, ruleWhitelist);
-        bytes4[] memory selectors = new bytes4[](8);
+        bytes4[] memory selectors = new bytes4[](9);
         selectors[7] = Handler.toggleWhitelist.selector;
+        selectors[8] = Handler.warpToLimit.selector;
         selectors[0] = Handler.request.selector;
         selectors[1] = Handler.decide.selector;
         selectors[2] = Handler.directApproval.selector;
@@ -223,11 +251,7 @@ contract RuleConditionalTransferInvariantTest is Test, HelperContract {
         handler.checkModel();
     }
 
-    function invariant_TokensAreConserved() public view {
-        assertEq(
-            CMTAT_CONTRACT.balanceOf(ADDRESS1) + CMTAT_CONTRACT.balanceOf(ADDRESS2)
-                + CMTAT_CONTRACT.balanceOf(ADDRESS3),
-            3e6
-        );
+    function invariant_OnlyAllowedTransfersMoveTokens() public view {
+        handler.checkBalances();
     }
 }

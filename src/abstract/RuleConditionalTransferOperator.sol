@@ -11,13 +11,13 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {IAddressList, IAddressListPolarity} from "Rules/rules/interfaces/IAddressList.sol";
 import {AddressListInterfaceId} from "Rules/rules/interfaces/library/AddressListInterfaceId.sol";
 /* ==== Rule === */
-import {RuleConditionalTransferInvariantStorage} from "./RuleConditionalTransferInvariantStorage.sol";
+import {RuleConditionalTransferStorageTypes} from "./RuleConditionalTransferStorageTypes.sol";
 
 /**
  * @title RuleConditionalTransferOperator
  * @notice Request storage, and the functions restricted to the rule operator.
  */
-abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInvariantStorage {
+abstract contract RuleConditionalTransferOperator is RuleConditionalTransferStorageTypes {
     using SafeERC20 for IERC20;
 
     /* ============ State Variables ============ */
@@ -97,7 +97,8 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
      * @notice  If the transfer is not approved or denied within {timeLimitBeforeAutomaticApproval},
      * the request is considered as approved during a transfer.
      * @dev Once the delay has passed, the operator can no longer refuse the request, totally or partially.
-     * {resetRequestStatus} stays possible, for exceptional cases. Applies also to the existing requests.
+     * {resetRequestStatus} stays possible, for exceptional cases. An explicit approval of such a request keeps it
+     * without deadline. A change of this option applies also to the existing requests.
      */
     function setAutomaticApproval(AUTOMATIC_APPROVAL calldata automaticApproval_) public virtual onlyRuleOperator {
         options.automaticApproval = automaticApproval_;
@@ -255,10 +256,15 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
         }
     }
 
+    /**
+     * @dev A request already approved automatically has no deadline: an explicit approval does not add one.
+     */
     function _setApproved(TransferRequest storage request) internal virtual {
-        request.status = STATUS.APPROVED;
         // Saturates: a limit of type(uint256).max means no limit
-        request.maxTime = Math.saturatingAdd(block.timestamp, options.timeLimit.timeLimitToTransfer);
+        request.maxTime = _isAutomaticallyApproved(request)
+            ? type(uint256).max
+            : Math.saturatingAdd(block.timestamp, options.timeLimit.timeLimitToTransfer);
+        request.status = STATUS.APPROVED;
         emit transferApproved(
             request.key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id
         );

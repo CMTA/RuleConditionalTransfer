@@ -3,7 +3,17 @@ pragma solidity ^0.8.27;
 
 import {Test} from "forge-std/Test.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {IERC20Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
+import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol";
+import {PausableUpgradeable} from "@openzeppelin/contracts-upgradeable/utils/PausableUpgradeable.sol";
+import {
+    IERC7943FungibleEnforcementEventAndError,
+    IERC7943FungibleSendReceiveError
+} from "CMTAT/interfaces/tokenization/draft-IERC7943.sol";
 import {RuleBlacklist} from "Rules/rules/validation/deployment/RuleBlacklist.sol";
+import {
+    RuleBlacklistInvariantStorage
+} from "Rules/rules/validation/abstract/RuleAddressSet/invariantStorage/RuleBlacklistInvariantStorage.sol";
 import "../HelperContract.sol";
 
 contract PlainERC20 is ERC20("Plain", "PLN") {
@@ -146,7 +156,7 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
     function testAFailedTransferDoesNotConsumeTheRequest() public {
         _request(1000);
         _decide(1000, 0, true);
-        vm.expectRevert();
+        vm.expectRevert(abi.encodeWithSelector(IERC20Errors.ERC20InsufficientBalance.selector, ADDRESS1, 100, 1000));
         _transfer(1000);
         _assertStatus(1000, STATUS.APPROVED);
     }
@@ -286,6 +296,23 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         _transfer(VALUE);
     }
 
+    function testPartialApprovalOverwritesTheSmallerRequest() public {
+        // The request for the partial value is WAIT, DENIED or EXECUTED
+        _request(1);
+        _request(2);
+        _decide(2, 0, false);
+        _request(3);
+        _decide(3, 0, true);
+        _transfer(3);
+        for (uint256 smaller = 1; smaller <= 3; ++smaller) {
+            _request(VALUE + smaller);
+            _decide(VALUE + smaller, smaller, true);
+            _assertStatus(VALUE + smaller, STATUS.DENIED);
+            _assertStatus(smaller, STATUS.APPROVED);
+            assertEq(_get(smaller).id, smaller - 1);
+        }
+    }
+
     function testPartialApprovalNeedsAWaitingRequest() public {
         vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
         _decide(VALUE, 4, true);
@@ -417,6 +444,62 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         _transfer(VALUE);
     }
 
+    function testLateApprovalDoesNotAddADeadline() public {
+        _setTimeLimit(type(uint256).max, 0);
+        _setAutomaticApproval(true, 90 days);
+        _request(1);
+        _request(2);
+        vm.warp(START + 90 days - 1);
+        _decide(1, 0, true);
+        assertEq(_get(1).maxTime, START + 90 days - 1);
+        vm.warp(START + 90 days);
+        _decide(2, 0, true);
+        assertEq(_get(2).maxTime, type(uint256).max);
+        vm.warp(START + 10_000 days);
+        _transfer(2);
+        _expectNotApproved(ADDRESS1, ADDRESS2, 1);
+        _transfer(1);
+    }
+
+    function testDirectApprovalDoesNotAddADeadlineAfterTheDelay() public {
+        _setAutomaticApproval(true, 90 days);
+        _request(VALUE);
+        vm.warp(START + 90 days);
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.createTransferRequestWithApproval(_key(VALUE));
+        assertEq(_get(VALUE).maxTime, type(uint256).max);
+        // Without request waiting, the usual deadline applies
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.createTransferRequestWithApproval(_key(1));
+        assertEq(_get(1).maxTime, START + 120 days);
+    }
+
+    function testAChangeOfTheOptionAppliesToExistingRequests() public {
+        _request(VALUE);
+        vm.warp(START + 90 days);
+        assertFalse(ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, VALUE));
+        _setAutomaticApproval(true, 90 days);
+        assertTrue(ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, VALUE));
+        _setAutomaticApproval(false, 90 days);
+        assertFalse(ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, VALUE));
+        _decide(VALUE, 0, false);
+        _assertStatus(VALUE, STATUS.DENIED);
+    }
+
+    function testARefusalBatchRevertsIfOneRequestIsTooLate() public {
+        _setAutomaticApproval(true, 90 days);
+        _request(1);
+        vm.warp(START + 1);
+        _request(2);
+        vm.warp(START + 90 days);
+        uint256[] memory ids = new uint256[](2);
+        ids[0] = 1;
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        vm.expectRevert(RuleConditionalTransfer_AlreadyApprovedAutomatically.selector);
+        ruleConditionalTransfer.approveTransferRequestBatchWithId(ids, new bool[](2));
+        _assertStatus(2, STATUS.WAIT);
+    }
+
     function testLateRefusalIsPossibleIfTheOptionIsInactive() public {
         _setAutomaticApproval(false, 90 days);
         _request(VALUE);
@@ -494,9 +577,54 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         _request(VALUE);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         CMTAT_CONTRACT.pause();
-        vm.expectRevert();
+        vm.expectRevert(PausableUpgradeable.EnforcedPause.selector);
         _decide(VALUE, 0, true);
         _assertStatus(VALUE, STATUS.WAIT);
+    }
+
+    /// @dev Known limit: the approval, and its batch, revert if the token refuses the transfer
+    function testAutomaticTransferBatchRevertsIfFrozen() public {
+        _setAutomaticTransfer(true, address(CMTAT_CONTRACT));
+        _allow(type(uint256).max);
+        _request(1);
+        _request(VALUE);
+        uint256[] memory ids = new uint256[](2);
+        ids[1] = 1;
+        bool[] memory approved = new bool[](2);
+        approved[0] = true;
+        approved[1] = true;
+
+        // Balance partially frozen: enough for the first request only
+        vm.prank(DEFAULT_ADMIN_ADDRESS);
+        CMTAT_CONTRACT.freezePartialTokens(ADDRESS1, 95);
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        vm.expectPartialRevert(IERC7943FungibleEnforcementEventAndError.ERC7943InsufficientUnfrozenBalance.selector);
+        ruleConditionalTransfer.approveTransferRequestBatchWithId(ids, approved);
+
+        // Recipient frozen
+        vm.prank(DEFAULT_ADMIN_ADDRESS);
+        CMTAT_CONTRACT.setAddressFrozen(ADDRESS2, true);
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        vm.expectRevert(
+            abi.encodeWithSelector(IERC7943FungibleSendReceiveError.ERC7943CannotReceive.selector, ADDRESS2)
+        );
+        ruleConditionalTransfer.approveTransferRequestBatchWithId(ids, approved);
+        _assertStatus(1, STATUS.WAIT);
+        _assertStatus(VALUE, STATUS.WAIT);
+    }
+
+    /// @dev The refusal of a rule placed after this one cancels the consumption
+    function testRefusalOfAnotherRuleKeepsTheRequest() public {
+        RuleBlacklist blacklist = new RuleBlacklist(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS);
+        vm.startPrank(DEFAULT_ADMIN_ADDRESS);
+        blacklist.addAddress(ADDRESS2);
+        ruleEngineMock.addRule(blacklist);
+        vm.stopPrank();
+        _request(VALUE);
+        _decide(VALUE, 0, true);
+        vm.expectPartialRevert(RuleBlacklistInvariantStorage.RuleBlacklist_InvalidTransfer.selector);
+        _transfer(VALUE);
+        _assertStatus(VALUE, STATUS.APPROVED);
     }
 
     function testAutomaticTransferRevertsForAnotherTokenEvenIfExempt() public {
@@ -627,6 +755,38 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         assertEq(ruleConditionalTransfer.requestId(), 3);
     }
 
+    function testAnExemptTransferExecutesAnExpiredRequest() public {
+        _request(VALUE);
+        _decide(VALUE, 0, true);
+        vm.warp(START + 31 days);
+        _whitelistBoth();
+        _transfer(VALUE);
+        _assertStatus(VALUE, STATUS.EXECUTED);
+    }
+
+    function testAnExemptBurnExecutesItsRequest() public {
+        vm.prank(ADDRESS1);
+        ruleConditionalTransfer.createTransferRequest(ZERO_ADDRESS, 1);
+        vm.startPrank(DEFAULT_ADMIN_ADDRESS);
+        ruleConditionalTransfer.createTransferRequestWithApproval(
+            TransferRequestKeyElement({from: ADDRESS1, to: ZERO_ADDRESS, value: 2})
+        );
+        ruleConditionalTransfer.setIssuanceOptions(ISSUANCE(false, true));
+        CMTAT_CONTRACT.burn(ADDRESS1, 1);
+        CMTAT_CONTRACT.burn(ADDRESS1, 2);
+        vm.stopPrank();
+        assertEq(ruleConditionalTransfer.getRequestByStatus(STATUS.EXECUTED).length, 2);
+    }
+
+    /// @dev Known limit: the token does not call the rule for a forced transfer
+    function testAForcedTransferDoesNotCloseTheRequest() public {
+        _request(VALUE);
+        _decide(VALUE, 0, true);
+        vm.prank(DEFAULT_ADMIN_ADDRESS);
+        CMTAT_CONTRACT.forcedTransfer(ADDRESS1, ADDRESS2, VALUE);
+        _assertStatus(VALUE, STATUS.APPROVED);
+    }
+
     function testAnExemptMintExecutesItsRequest() public {
         vm.startPrank(DEFAULT_ADMIN_ADDRESS);
         ruleConditionalTransfer.createTransferRequestWithApproval(
@@ -657,7 +817,13 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
             ruleConditionalTransfer.setConditionalWhitelist(IAddressList(invalid[i]));
         }
         vm.prank(ATTACKER);
-        vm.expectRevert();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IAccessControl.AccessControlUnauthorizedAccount.selector,
+                ATTACKER,
+                RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE
+            )
+        );
         ruleConditionalTransfer.setConditionalWhitelist(IAddressList(ZERO_ADDRESS));
     }
 
@@ -743,8 +909,9 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         }
         vm.warp(START + elapsed);
 
-        bool expected =
-            value == 0 || (action == 2 && elapsed <= 30 days) || (action == 1 && autoApproval && elapsed >= autoDelay);
+        // Without delay, the request is approved automatically before the operator does it: no deadline
+        bool expected = value == 0 || (action == 2 && (elapsed <= 30 days || (autoApproval && autoDelay == 0)))
+            || (action == 1 && autoApproval && elapsed >= autoDelay);
         assertEq(ruleConditionalTransfer.canTransfer(from, to, value), expected);
         assertEq(ruleConditionalTransfer.canTransferFrom(ADDRESS3, from, to, value), expected);
         assertEq(ruleConditionalTransfer.detectTransferRestriction(from, to, value), expected ? 0 : 46);

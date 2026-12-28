@@ -164,7 +164,11 @@ abstract contract TopologyTest is Test, HelperContract {
         values[1] = 6;
         vm.startPrank(DEFAULT_ADMIN_ADDRESS);
         rule.createTransferRequestWithApproval(TransferRequestKeyElement(DEFAULT_ADMIN_ADDRESS, ADDRESS1, 4));
-        vm.expectRevert();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                RuleConditionalTransfer_InvalidTransfer.selector, address(rule), DEFAULT_ADMIN_ADDRESS, ADDRESS2, 6, 46
+            )
+        );
         token.batchTransfer(tos, values);
         rule.createTransferRequestWithApproval(TransferRequestKeyElement(DEFAULT_ADMIN_ADDRESS, ADDRESS2, 6));
         token.batchTransfer(tos, values);
@@ -183,6 +187,24 @@ abstract contract TopologyTest is Test, HelperContract {
         rule.approveTransferRequestWithId(0, true);
         assertEq(token.balanceOf(ADDRESS2), VALUE);
         assertEq(_executed(), 1);
+    }
+
+    function testWhitelistedTransferFromExecutesTheRequest() public {
+        _approveRequest(ADDRESS1, ADDRESS2);
+        vm.startPrank(DEFAULT_ADMIN_ADDRESS);
+        ruleWhitelist = new RuleWhitelist(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS, false, true);
+        ruleWhitelist.addAddress(ADDRESS1);
+        ruleWhitelist.addAddress(ADDRESS2);
+        rule.setConditionalWhitelist(ruleWhitelist);
+        vm.stopPrank();
+        vm.prank(ADDRESS1);
+        token.approve(ADDRESS3, 2 * VALUE);
+        vm.startPrank(ADDRESS3);
+        token.transferFrom(ADDRESS1, ADDRESS2, VALUE);
+        assertEq(_executed(), 1);
+        token.transferFrom(ADDRESS1, ADDRESS2, VALUE);
+        vm.stopPrank();
+        assertEq(token.balanceOf(ADDRESS2), 2 * VALUE);
     }
 
     function testZeroValueTransferFromByAnyone() public {
@@ -291,6 +313,34 @@ contract V330EngineOwnableTest is TopologyTest {
 contract V330DirectOwnableTest is TopologyTest {
     function _isV300() internal pure override returns (bool) {
         return false;
+    }
+
+    function _viaEngine() internal pure override returns (bool) {
+        return false;
+    }
+
+    function _isOwnable() internal pure override returns (bool) {
+        return true;
+    }
+}
+
+contract V300EngineOwnableTest is TopologyTest {
+    function _isV300() internal pure override returns (bool) {
+        return true;
+    }
+
+    function _viaEngine() internal pure override returns (bool) {
+        return true;
+    }
+
+    function _isOwnable() internal pure override returns (bool) {
+        return true;
+    }
+}
+
+contract V300DirectOwnableTest is TopologyTest {
+    function _isV300() internal pure override returns (bool) {
+        return true;
     }
 
     function _viaEngine() internal pure override returns (bool) {

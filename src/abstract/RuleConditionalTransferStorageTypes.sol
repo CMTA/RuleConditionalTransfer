@@ -13,14 +13,14 @@ import {
 import {RuleSharedInvariantStorage} from "Rules/rules/validation/abstract/invariant/RuleSharedInvariantStorage.sol";
 
 /**
- * @title RuleConditionalTransferInvariantStorage
+ * @title RuleConditionalTransferStorageTypes
  * @notice Types, events and errors of the rule.
  * @dev The restriction codes and their messages come from CMTA/Rules, because a RuleEngine answers
  * `messageForTransferRestriction` from the first rule claiming a code:
  * - 46 `CODE_TRANSFER_REQUEST_NOT_APPROVED`, shared with `RuleConditionalTransferLight`;
  * - 85 `CODE_RULE_NOT_BOUND`, shared with the other stateful rules.
  */
-abstract contract RuleConditionalTransferInvariantStorage is
+abstract contract RuleConditionalTransferStorageTypes is
     RuleSharedInvariantStorage,
     RuleBindingInvariantStorage,
     RuleConditionalTransferCodeStorage
