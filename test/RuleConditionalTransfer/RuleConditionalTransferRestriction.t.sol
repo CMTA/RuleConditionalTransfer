@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.27;
 
 import "forge-std/Test.sol";
 import "../HelperContract.sol";
-import "OZ/token/ERC20/IERC20.sol";
 //ADmin, forwarder irrect /RuleEngine
 /**
  * @title General functions of the RuleEngine
@@ -46,6 +45,7 @@ contract RuleEngineOperationTest is Test, HelperContract {
 
     // Arrange
     function setUp() public {
+        ruleEngineMock = new RuleEngine(RULE_ENGINE_OPERATOR_ADDRESS, ZERO_ADDRESS);
         ruleConditionalTransfer = new RuleConditionalTransfer(
             CONDITIONAL_TRANSFER_OPERATOR_ADDRESS,
             ZERO_ADDRESS,

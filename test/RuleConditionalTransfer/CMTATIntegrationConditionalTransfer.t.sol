@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.27;
 
 import "forge-std/Test.sol";
-import "CMTAT/deployment/CMTATStandalone.sol";
 import "../HelperContract.sol";
 import "./utils/CMTATIntegrationShare.sol";
 
@@ -43,15 +42,11 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
         CMTAT_CONTRACT = cmtatDeployment.cmtat();
 
         // Whitelist
-        ruleWhitelist = new RuleWhitelist(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS);
+        ruleWhitelist = new RuleWhitelist(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS, false, true);
 
         // RuleEngine
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleEngineMock = new RuleEngine(
-            DEFAULT_ADMIN_ADDRESS,
-            ZERO_ADDRESS,
-            address(CMTAT_CONTRACT)
-        );
+        ruleEngineMock = new RuleEngine(DEFAULT_ADMIN_ADDRESS, address(CMTAT_CONTRACT));
 
         // RuleConditionalTransfer
         vm.prank(DEFAULT_ADMIN_ADDRESS);
@@ -73,7 +68,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
 
         // RuleEngine
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleEngineMock.addRuleOperation(ruleConditionalTransfer);
+        ruleEngineMock.addRule(ruleConditionalTransfer);
 
         // Mint
         vm.prank(DEFAULT_ADMIN_ADDRESS);
@@ -101,9 +96,9 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
         public
     {
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist.addAddressToTheList(ADDRESS1);
+        ruleWhitelist.addAddress(ADDRESS1);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist.addAddressToTheList(ADDRESS2);
+        ruleWhitelist.addAddress(ADDRESS2);
         // Arrange
         // Act
         vm.prank(ADDRESS1);
@@ -114,15 +109,17 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
         public
     {
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist.addAddressToTheList(ADDRESS1);
+        ruleWhitelist.addAddress(ADDRESS1);
         // Arrange
         // Act
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleEngine_InvalidTransfer.selector,
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
                 ADDRESS1,
                 ADDRESS2,
-                21
+                21,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
             )
         );
         vm.prank(ADDRESS1);
@@ -133,15 +130,17 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
         public
     {
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist.addAddressToTheList(ADDRESS2);
+        ruleWhitelist.addAddress(ADDRESS2);
         // Arrange
         // Act
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleEngine_InvalidTransfer.selector,
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
                 ADDRESS1,
                 ADDRESS2,
-                21
+                21,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
             )
         );
         vm.prank(ADDRESS1);
@@ -149,18 +148,15 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     }
 
     function testCanSetANewWhitelist() public {
-        RuleWhitelist ruleWhitelist2 = new RuleWhitelist(
-            DEFAULT_ADMIN_ADDRESS,
-            ZERO_ADDRESS
-        );
+        RuleWhitelist ruleWhitelist2 = new RuleWhitelist(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS, false, true);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         vm.expectEmit(true, false, false, false);
         emit WhitelistConditionalTransfer(ruleWhitelist2);
         ruleConditionalTransfer.setConditionalWhitelist(ruleWhitelist2);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist2.addAddressToTheList(ADDRESS1);
+        ruleWhitelist2.addAddress(ADDRESS1);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist2.addAddressToTheList(ADDRESS2);
+        ruleWhitelist2.addAddress(ADDRESS2);
 
         // Arrange
         // Act
@@ -170,18 +166,15 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
 
     function testCanUnSetWhitelist() public {
         // Arrange
-        RuleWhitelist ruleWhitelist2 = new RuleWhitelist(
-            DEFAULT_ADMIN_ADDRESS,
-            ZERO_ADDRESS
-        );
+        RuleWhitelist ruleWhitelist2 = new RuleWhitelist(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS, false, true);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         vm.expectEmit(true, false, false, false);
         emit WhitelistConditionalTransfer(ruleWhitelist2);
         ruleConditionalTransfer.setConditionalWhitelist(ruleWhitelist2);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist2.addAddressToTheList(ADDRESS1);
+        ruleWhitelist2.addAddress(ADDRESS1);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist2.addAddressToTheList(ADDRESS2);
+        ruleWhitelist2.addAddress(ADDRESS2);
 
         // Act
         vm.prank(DEFAULT_ADMIN_ADDRESS);
@@ -193,10 +186,12 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
         vm.prank(ADDRESS1);
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleEngine_InvalidTransfer.selector,
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
                 ADDRESS1,
                 ADDRESS2,
-                21
+                21,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
             )
         );
         CMTAT_CONTRACT.transfer(ADDRESS2, 21);
@@ -205,9 +200,9 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     function testCanDetectTransferRestrictionOKWithWhitelist() public {
         // Arrange
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist.addAddressToTheList(ADDRESS1);
+        ruleWhitelist.addAddress(ADDRESS1);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist.addAddressToTheList(ADDRESS2);
+        ruleWhitelist.addAddress(ADDRESS2);
 
         // Act
         uint8 resUint8 = ruleConditionalTransfer.detectTransferRestriction(
@@ -225,7 +220,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     {
         // Arrange
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist.addAddressToTheList(ADDRESS1);
+        ruleWhitelist.addAddress(ADDRESS1);
 
         // Act
         uint8 resUint8 = ruleConditionalTransfer.detectTransferRestriction(
@@ -241,7 +236,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     function testCanDetectTransferRestrictionWithOnlyToInTheWhitelist() public {
         // Arrange
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleWhitelist.addAddressToTheList(ADDRESS2);
+        ruleWhitelist.addAddress(ADDRESS2);
 
         // Act
         uint8 resUint8 = ruleConditionalTransfer.detectTransferRestriction(

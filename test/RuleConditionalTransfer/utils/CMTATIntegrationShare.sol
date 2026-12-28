@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.27;
 
 import "forge-std/Test.sol";
-import {CMTATStandalone} from "CMTAT/deployment/CMTATStandalone.sol";
 import "../../HelperContract.sol";
-import "OZ/token/ERC20/IERC20.sol";
 /**
  * @title Integration testShare with the CMTAT
  */
@@ -40,10 +38,12 @@ contract CMTATIntegrationShare is Test, HelperContract {
         vm.prank(ADDRESS1);
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleEngine_InvalidTransfer.selector,
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
                 ADDRESS1,
                 ADDRESS2,
-                21
+                21,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
             )
         );
         // Act
@@ -151,10 +151,12 @@ contract CMTATIntegrationShare is Test, HelperContract {
         // Act
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleEngine_InvalidTransfer.selector,
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
                 ADDRESS1,
                 ADDRESS2,
-                defaultValue
+                defaultValue,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
             )
         );
         vm.prank(ADDRESS1);
@@ -183,10 +185,12 @@ contract CMTATIntegrationShare is Test, HelperContract {
         // Act
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleEngine_InvalidTransfer.selector,
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
                 ADDRESS1,
                 ADDRESS2,
-                defaultValue
+                defaultValue,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
             )
         );
         vm.prank(ADDRESS1);
@@ -237,10 +241,12 @@ contract CMTATIntegrationShare is Test, HelperContract {
 
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleEngine_InvalidTransfer.selector,
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
                 ADDRESS1,
                 ADDRESS2,
-                defaultValue
+                defaultValue,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
             )
         );
         vm.prank(ADDRESS1);
@@ -278,10 +284,12 @@ contract CMTATIntegrationShare is Test, HelperContract {
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleEngine_InvalidTransfer.selector,
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
                 ZERO_ADDRESS,
                 ADDRESS1,
-                11
+                11,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
             )
         );
         CMTAT_CONTRACT.mint(ADDRESS1, 11);
@@ -298,10 +306,12 @@ contract CMTATIntegrationShare is Test, HelperContract {
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleEngine_InvalidTransfer.selector,
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
                 ADDRESS1,
                 ZERO_ADDRESS,
-                defaultValue
+                defaultValue,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
             )
         );
         CMTAT_CONTRACT.burn(ADDRESS1, defaultValue, "testShare");
@@ -471,10 +481,12 @@ contract CMTATIntegrationShare is Test, HelperContract {
         vm.prank(ADDRESS1);
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleEngine_InvalidTransfer.selector,
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
                 ADDRESS1,
                 ADDRESS2,
-                defaultValue
+                defaultValue,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
             )
         );
         CMTAT_CONTRACT.transfer(ADDRESS2, defaultValue);

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.27;
 
 import "forge-std/Test.sol";
 import "../HelperContract.sol";
+import {AccessControlModuleStandalone} from "Rules/modules/AccessControlModuleStandalone.sol";
 import "./utils/RuleCTDeployment.sol";
 
 /**
@@ -42,16 +43,12 @@ contract RuleConditionalTransferDeploymentTest is Test, HelperContract {
             automaticApproval: automaticApproval_,
             automaticTransfer: automaticTransfer_
         });
-        ruleEngineMock = new RuleEngine(
-            RULE_ENGINE_OPERATOR_ADDRESS,
-            ZERO_ADDRESS,
-            ZERO_ADDRESS
-        );
+        ruleEngineMock = new RuleEngine(RULE_ENGINE_OPERATOR_ADDRESS, ZERO_ADDRESS);
         // Test 1
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         vm.expectRevert(
             abi.encodeWithSelector(
-                RuleConditionalTransfer_AdminWithAddressZeroNotAllowed.selector
+                AccessControlModuleStandalone.AccessControlModuleStandalone_AddressZeroNotAllowed.selector
             )
         );
         ruleConditionalTransfer = new RuleConditionalTransfer(

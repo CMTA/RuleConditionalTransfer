@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.27;
 
 import "forge-std/Test.sol";
-import "CMTAT/deployment/CMTATStandalone.sol";
 import "../HelperContract.sol";
-import "RuleEngine/RuleEngine.sol";
 import "./utils/CMTATIntegrationShare.sol";
 
 /**
@@ -50,11 +48,7 @@ contract CMTATIntegrationConditionalTransferWithTimeStampSet is Test, HelperCont
 
         // RuleEngine
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleEngineMock = new RuleEngine(
-            DEFAULT_ADMIN_ADDRESS,
-            ZERO_ADDRESS,
-            address(CMTAT_CONTRACT)
-        );
+        ruleEngineMock = new RuleEngine(DEFAULT_ADMIN_ADDRESS, address(CMTAT_CONTRACT));
 
         // RuleConditionalTransfer
         vm.prank(DEFAULT_ADMIN_ADDRESS);
@@ -73,7 +67,7 @@ contract CMTATIntegrationConditionalTransferWithTimeStampSet is Test, HelperCont
 
         // RuleEngine
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleEngineMock.addRuleOperation(ruleConditionalTransfer);
+        ruleEngineMock.addRule(ruleConditionalTransfer);
 
         // Mint
         vm.prank(DEFAULT_ADMIN_ADDRESS);

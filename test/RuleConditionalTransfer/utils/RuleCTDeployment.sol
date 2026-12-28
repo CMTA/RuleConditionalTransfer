@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.27;
 
 import "forge-std/Test.sol";
 import "../../HelperContract.sol";
-import "OZ/token/ERC20/IERC20.sol";
 /**
  * @title Tests on the Access Control
  */
@@ -35,11 +34,7 @@ contract RuleCTDeployment is Test, HelperContract {
             automaticApproval: automaticApproval_,
             automaticTransfer: automaticTransfer_
         });
-        ruleEngineMock = new RuleEngine(
-            RULE_ENGINE_OPERATOR_ADDRESS,
-            ZERO_ADDRESS,
-            ZERO_ADDRESS
-        );
+        ruleEngineMock = new RuleEngine(RULE_ENGINE_OPERATOR_ADDRESS, ZERO_ADDRESS);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleConditionalTransfer = new RuleConditionalTransfer(
             DEFAULT_ADMIN_ADDRESS,
