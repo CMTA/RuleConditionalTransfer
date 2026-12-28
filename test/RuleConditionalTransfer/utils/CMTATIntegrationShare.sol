@@ -3,6 +3,7 @@ pragma solidity ^0.8.27;
 
 import "forge-std/Test.sol";
 import "../../HelperContract.sol";
+
 /**
  * @title Integration testShare with the CMTAT
  */
@@ -14,15 +15,10 @@ contract CMTATIntegrationShare is Test, HelperContract {
     uint256 FLAG = 5;
 
     uint256 defaultValue = 10;
-    bytes32 defaultKey =
-        keccak256(abi.encode(ADDRESS1, ADDRESS2, defaultValue));
+    bytes32 defaultKey = keccak256(abi.encode(ADDRESS1, ADDRESS2, defaultValue));
 
     TransferRequestKeyElement transferRequestInput =
-        TransferRequestKeyElement({
-            from: ADDRESS1,
-            to: ADDRESS2,
-            value: defaultValue
-        });
+        TransferRequestKeyElement({from: ADDRESS1, to: ADDRESS2, value: defaultValue});
 
     function _createTransferRequestShare() internal {
         vm.prank(ADDRESS1);
@@ -51,22 +47,14 @@ contract CMTATIntegrationShare is Test, HelperContract {
     }
 
     function testShareCanMakeATransferIfApproved() internal {
-         // Arrange - Assert
+        // Arrange - Assert
         // ConditionalTransfer
-        resUint8 = ruleConditionalTransfer.detectTransferRestriction(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resUint8 = ruleConditionalTransfer.detectTransferRestriction(ADDRESS1, ADDRESS2, defaultValue);
         // Assert
         assertEq(resUint8, CODE_TRANSFER_REQUEST_NOT_APPROVED);
         // CMTAT
         // Arrange - Assert
-        resUint8 = CMTAT_CONTRACT.detectTransferRestriction(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resUint8 = CMTAT_CONTRACT.detectTransferRestriction(ADDRESS1, ADDRESS2, defaultValue);
         // Assert
         assertEq(resUint8, CODE_TRANSFER_REQUEST_NOT_APPROVED);
         // Arrange
@@ -79,11 +67,7 @@ contract CMTATIntegrationShare is Test, HelperContract {
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         vm.expectEmit(true, true, true, true);
         emit transferApproved(key, ADDRESS1, ADDRESS2, defaultValue, 0);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            true
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, true);
 
         // Act
         vm.expectEmit(true, true, true, true);
@@ -111,11 +95,7 @@ contract CMTATIntegrationShare is Test, HelperContract {
         vm.expectEmit(true, true, true, true);
         emit transferApproved(key, ADDRESS1, ADDRESS2, partialValue, 1);
         emit transferDenied(defaultKey, ADDRESS1, ADDRESS2, defaultValue, 0);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            partialValue,
-            true
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, partialValue, true);
 
         // Act
         vm.expectEmit(true, true, true, true);
@@ -142,11 +122,7 @@ contract CMTATIntegrationShare is Test, HelperContract {
         vm.expectEmit(true, true, true, true);
         emit transferApproved(key, ADDRESS1, ADDRESS2, partialValue, 1);
         emit transferDenied(defaultKey, ADDRESS1, ADDRESS2, defaultValue, 0);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            partialValue,
-            true
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, partialValue, true);
 
         // Act
         vm.expectRevert(
@@ -174,13 +150,8 @@ contract CMTATIntegrationShare is Test, HelperContract {
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         vm.expectEmit(true, true, true, true);
         emit transferApproved(key, ADDRESS1, ADDRESS2, defaultValue, 0);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            true
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, true);
 
-        
         vm.warp(block.timestamp + timeDelay);
         // Act
         vm.expectRevert(
@@ -205,11 +176,7 @@ contract CMTATIntegrationShare is Test, HelperContract {
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         vm.expectEmit(true, true, true, true);
         emit transferApproved(defaultKey, ADDRESS1, ADDRESS2, defaultValue, 0);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            true
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, true);
         // 30 days
         vm.warp(block.timestamp + timeDelay);
         // Act
@@ -218,21 +185,14 @@ contract CMTATIntegrationShare is Test, HelperContract {
     }
 
     function testShareCanSetTimeLimitWithTransferExceeded(uint256 timeDelay) internal {
-        TIME_LIMIT memory timeLimit_ = TIME_LIMIT({
-            timeLimitToApprove: 1 days,
-            timeLimitToTransfer: 1 days
-        });
+        TIME_LIMIT memory timeLimit_ = TIME_LIMIT({timeLimitToApprove: 1 days, timeLimitToTransfer: 1 days});
         // Act
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.setTimeLimit(timeLimit_);
         // Arrange
         _createTransferRequestShare();
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            true
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, true);
 
         // Assert
         // Timeout
@@ -274,10 +234,8 @@ contract CMTATIntegrationShare is Test, HelperContract {
     }
 
     function testShareCannotMintWithoutApproval() internal {
-        ISSUANCE memory issuanceOption_ = ISSUANCE({
-            authorizedMintWithoutApproval: false,
-            authorizedBurnWithoutApproval: true
-        });
+        ISSUANCE memory issuanceOption_ =
+            ISSUANCE({authorizedMintWithoutApproval: false, authorizedBurnWithoutApproval: true});
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.setIssuanceOptions(issuanceOption_);
         // Act
@@ -296,10 +254,8 @@ contract CMTATIntegrationShare is Test, HelperContract {
     }
 
     function testShareCannotBurnWithoutApproval() internal {
-        ISSUANCE memory issuanceOption_ = ISSUANCE({
-            authorizedMintWithoutApproval: true,
-            authorizedBurnWithoutApproval: false
-        });
+        ISSUANCE memory issuanceOption_ =
+            ISSUANCE({authorizedMintWithoutApproval: true, authorizedBurnWithoutApproval: false});
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.setIssuanceOptions(issuanceOption_);
         // Act
@@ -318,10 +274,8 @@ contract CMTATIntegrationShare is Test, HelperContract {
     }
 
     function testShareAutomaticTransferIfOptionsSet() internal {
-        AUTOMATIC_TRANSFER memory automaticTransfertestShare = AUTOMATIC_TRANSFER({
-            isActivate: true,
-            cmtat: IERC20(address(CMTAT_CONTRACT))
-        });
+        AUTOMATIC_TRANSFER memory automaticTransfertestShare =
+            AUTOMATIC_TRANSFER({isActivate: true, cmtat: IERC20(address(CMTAT_CONTRACT))});
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.setAutomaticTransfer(automaticTransfertestShare);
 
@@ -338,53 +292,29 @@ contract CMTATIntegrationShare is Test, HelperContract {
         emit transferApproved(defaultKey, ADDRESS1, ADDRESS2, defaultValue, 0);
         vm.expectEmit(true, true, true, true);
         emit transferProcessed(defaultKey, ADDRESS1, ADDRESS2, defaultValue, 0);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            true
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, true);
     }
 
-    function testShareCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime()
-        internal
-    {
-        AUTOMATIC_APPROVAL memory automaticApproval_ = AUTOMATIC_APPROVAL({
-            isActivate: true,
-            timeLimitBeforeAutomaticApproval: 90 days
-        });
+    function testShareCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime() internal {
+        AUTOMATIC_APPROVAL memory automaticApproval_ =
+            AUTOMATIC_APPROVAL({isActivate: true, timeLimitBeforeAutomaticApproval: 90 days});
 
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertFalse(resBool);
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.setAutomaticApproval(automaticApproval_);
 
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertFalse(resBool);
         // Arrange
         _createTransferRequestShare();
 
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertFalse(resBool);
 
         vm.warp(block.timestamp + 90 days);
         // Act
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertEq(resBool, true);
         vm.prank(ADDRESS1);
         vm.expectEmit(true, true, true, true);
@@ -393,43 +323,25 @@ contract CMTATIntegrationShare is Test, HelperContract {
     }
 
     function testShareCanTransferIfAutomaticApprovalSetAndTimeExceeds() internal {
-        AUTOMATIC_APPROVAL memory automaticApproval_ = AUTOMATIC_APPROVAL({
-            isActivate: true,
-            timeLimitBeforeAutomaticApproval: 90 days
-        });
+        AUTOMATIC_APPROVAL memory automaticApproval_ =
+            AUTOMATIC_APPROVAL({isActivate: true, timeLimitBeforeAutomaticApproval: 90 days});
 
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertFalse(resBool);
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.setAutomaticApproval(automaticApproval_);
 
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertFalse(resBool);
         // Arrange
         _createTransferRequestShare();
 
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertFalse(resBool);
 
         vm.warp(block.timestamp + 91 days);
         // Act
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertEq(resBool, true);
         vm.prank(ADDRESS1);
         vm.expectEmit(true, true, true, true);
@@ -437,43 +349,23 @@ contract CMTATIntegrationShare is Test, HelperContract {
         CMTAT_CONTRACT.transfer(ADDRESS2, defaultValue);
     }
 
-    function testShareCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds()
-        internal
-    {
-        AUTOMATIC_APPROVAL memory automaticApproval_ = AUTOMATIC_APPROVAL({
-            isActivate: true,
-            timeLimitBeforeAutomaticApproval: 90 days
-        });
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+    function testShareCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds() internal {
+        AUTOMATIC_APPROVAL memory automaticApproval_ =
+            AUTOMATIC_APPROVAL({isActivate: true, timeLimitBeforeAutomaticApproval: 90 days});
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertFalse(resBool);
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.setAutomaticApproval(automaticApproval_);
 
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertFalse(resBool);
         // Arrange
         _createTransferRequestShare();
 
-        resBool = ruleConditionalTransfer.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertFalse(resBool);
 
-        resBool = CMTAT_CONTRACT.canTransfer(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        resBool = CMTAT_CONTRACT.canTransfer(ADDRESS1, ADDRESS2, defaultValue);
         assertFalse(resBool);
         // Time not exceeds
         vm.warp(block.timestamp + 85 days);

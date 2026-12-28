@@ -9,27 +9,17 @@ import "./utils/CMTATIntegrationShare.sol";
  * @title Integration test with the CMTAT
  */
 contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATIntegrationShare {
-
     // Arrange
     function setUp() public {
-        TIME_LIMIT memory timeLimit_ = TIME_LIMIT({
-            timeLimitToApprove: 7 days,
-            timeLimitToTransfer: 30 days
-        });
-        ISSUANCE memory issuanceOption_ = ISSUANCE({
-            authorizedMintWithoutApproval: true,
-            authorizedBurnWithoutApproval: true
-        });
+        TIME_LIMIT memory timeLimit_ = TIME_LIMIT({timeLimitToApprove: 7 days, timeLimitToTransfer: 30 days});
+        ISSUANCE memory issuanceOption_ =
+            ISSUANCE({authorizedMintWithoutApproval: true, authorizedBurnWithoutApproval: true});
 
-        AUTOMATIC_APPROVAL memory automaticApproval_ = AUTOMATIC_APPROVAL({
-            isActivate: false,
-            timeLimitBeforeAutomaticApproval: 0
-        });
+        AUTOMATIC_APPROVAL memory automaticApproval_ =
+            AUTOMATIC_APPROVAL({isActivate: false, timeLimitBeforeAutomaticApproval: 0});
 
-        AUTOMATIC_TRANSFER memory automaticTransfer_ = AUTOMATIC_TRANSFER({
-            isActivate: false,
-            cmtat: IERC20(address(0))
-        });
+        AUTOMATIC_TRANSFER memory automaticTransfer_ =
+            AUTOMATIC_TRANSFER({isActivate: false, cmtat: IERC20(address(0))});
         OPTION memory options = OPTION({
             issuance: issuanceOption_,
             timeLimit: timeLimit_,
@@ -50,20 +40,15 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
 
         // RuleConditionalTransfer
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleConditionalTransfer = new RuleConditionalTransfer(
-            DEFAULT_ADMIN_ADDRESS,
-            ZERO_ADDRESS,
-            ruleEngineMock,
-            options
-        );
+        ruleConditionalTransfer =
+            new RuleConditionalTransfer(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS, ruleEngineMock, options);
         // Add whitelist
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleConditionalTransfer.setConditionalWhitelist(ruleWhitelist);
         // specific arrange
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleConditionalTransfer.grantRole(
-            RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE,
-            CONDITIONAL_TRANSFER_OPERATOR_ADDRESS
+            RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE, CONDITIONAL_TRANSFER_OPERATOR_ADDRESS
         );
 
         // RuleEngine
@@ -92,9 +77,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     }
 
     /******* Transfer *******/
-    function testCanMakeATransferWithoutApprovalIfFromAndToAreInTheWhitelist()
-        public
-    {
+    function testCanMakeATransferWithoutApprovalIfFromAndToAreInTheWhitelist() public {
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleWhitelist.addAddress(ADDRESS1);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
@@ -105,9 +88,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
         CMTAT_CONTRACT.transfer(ADDRESS2, 21);
     }
 
-    function testCannotMakeATransferWithoutApprovalIfOnlyFromIsInTheWhitelist()
-        public
-    {
+    function testCannotMakeATransferWithoutApprovalIfOnlyFromIsInTheWhitelist() public {
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleWhitelist.addAddress(ADDRESS1);
         // Arrange
@@ -126,9 +107,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
         CMTAT_CONTRACT.transfer(ADDRESS2, 21);
     }
 
-    function testCannotMakeATransferWithoutApprovalIfOnlyToIsInTheWhitelist()
-        public
-    {
+    function testCannotMakeATransferWithoutApprovalIfOnlyToIsInTheWhitelist() public {
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleWhitelist.addAddress(ADDRESS2);
         // Arrange
@@ -178,9 +157,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
 
         // Act
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleConditionalTransfer.setConditionalWhitelist(
-            RuleWhitelist(ZERO_ADDRESS)
-        );
+        ruleConditionalTransfer.setConditionalWhitelist(RuleWhitelist(ZERO_ADDRESS));
 
         // Assert
         vm.prank(ADDRESS1);
@@ -205,29 +182,19 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
         ruleWhitelist.addAddress(ADDRESS2);
 
         // Act
-        uint8 resUint8 = ruleConditionalTransfer.detectTransferRestriction(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        uint8 resUint8 = ruleConditionalTransfer.detectTransferRestriction(ADDRESS1, ADDRESS2, defaultValue);
 
         // Assert
         assertEq(resUint8, 0);
     }
 
-    function testCanDetectTransferRestrictionWithOnlyFromInTheWhitelist()
-        public
-    {
+    function testCanDetectTransferRestrictionWithOnlyFromInTheWhitelist() public {
         // Arrange
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleWhitelist.addAddress(ADDRESS1);
 
         // Act
-        uint8 resUint8 = ruleConditionalTransfer.detectTransferRestriction(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        uint8 resUint8 = ruleConditionalTransfer.detectTransferRestriction(ADDRESS1, ADDRESS2, defaultValue);
 
         // Assert
         assertEq(resUint8, CODE_TRANSFER_REQUEST_NOT_APPROVED);
@@ -239,11 +206,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
         ruleWhitelist.addAddress(ADDRESS2);
 
         // Act
-        uint8 resUint8 = ruleConditionalTransfer.detectTransferRestriction(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        uint8 resUint8 = ruleConditionalTransfer.detectTransferRestriction(ADDRESS1, ADDRESS2, defaultValue);
 
         // Assert
         assertEq(resUint8, CODE_TRANSFER_REQUEST_NOT_APPROVED);
@@ -252,12 +215,13 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     /***** Test from CMTAT integration */
 
     function testCannotTransferWithoutApproval() public {
-       CMTATIntegrationShare.testShareCannotTransferWithoutApproval();
+        CMTATIntegrationShare.testShareCannotTransferWithoutApproval();
     }
 
     function testCanMakeATransferIfApproved() public {
         CMTATIntegrationShare.testShareCanMakeATransferIfApproved();
     }
+
     function testCanMakeAPartialTransferIfPartiallyApproved() public {
         CMTATIntegrationShare.testShareCanMakeAPartialTransferIfPartiallyApproved();
     }
@@ -272,11 +236,11 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
 
     function testCannotMakeATransferIfDelayJustInTime() public {
         // 30 days
-       CMTATIntegrationShare.testShareCannotMakeATransferIfDelayJustInTime(2592000);
+        CMTATIntegrationShare.testShareCannotMakeATransferIfDelayJustInTime(2592000);
     }
 
     function testCanSetTimeLimitWithTransferExceeded() public {
-         CMTATIntegrationShare.testShareCanSetTimeLimitWithTransferExceeded(1 days + 1 seconds);
+        CMTATIntegrationShare.testShareCanSetTimeLimitWithTransferExceeded(1 days + 1 seconds);
     }
 
     function testCanMintWithoutApproval() public {
@@ -284,7 +248,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     }
 
     function testCanBurnWithoutApproval() public {
-       CMTATIntegrationShare.testShareCanBurnWithoutApproval();
+        CMTATIntegrationShare.testShareCanBurnWithoutApproval();
     }
 
     function testCannotMintWithoutApproval() public {
@@ -292,25 +256,22 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     }
 
     function testCannotBurnWithoutApproval() public {
-       CMTATIntegrationShare.testShareCannotBurnWithoutApproval();
+        CMTATIntegrationShare.testShareCannotBurnWithoutApproval();
     }
-       function testAutomaticTransferIfOptionsSet() public {
+
+    function testAutomaticTransferIfOptionsSet() public {
         CMTATIntegrationShare.testShareAutomaticTransferIfOptionsSet();
     }
 
-    function testCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime()
-        public
-    {
+    function testCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime() public {
         CMTATIntegrationShare.testShareCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime();
     }
 
     function testCanTransferIfAutomaticApprovalSetAndTimeExceeds() public {
-       CMTATIntegrationShare.testShareCanTransferIfAutomaticApprovalSetAndTimeExceeds();
+        CMTATIntegrationShare.testShareCanTransferIfAutomaticApprovalSetAndTimeExceeds();
     }
 
-    function testCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds()
-        public
-    {
+    function testCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds() public {
         CMTATIntegrationShare.testShareCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds();
     }
 }

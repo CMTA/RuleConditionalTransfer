@@ -13,6 +13,7 @@ contract CMTATIntegrationConditionalTransferWithTimeStampSet is Test, HelperCont
     uint256 TIME_LIMIT_AUTO_APPROVAL = 259200; //3 days;
     uint256 TIME_LIMIT_TO_APPROVE = 432000; //5 days;
     uint256 TIME_LIMIT_TO_TRANSFER = 259200; //3 days
+
     // Arrange
     function setUp() public {
         // global arrange
@@ -23,20 +24,14 @@ contract CMTATIntegrationConditionalTransferWithTimeStampSet is Test, HelperCont
             timeLimitToApprove: TIME_LIMIT_TO_APPROVE, // 5days
             timeLimitToTransfer: TIME_LIMIT_TO_TRANSFER
         });
-        ISSUANCE memory issuanceOption_ = ISSUANCE({
-            authorizedMintWithoutApproval: true,
-            authorizedBurnWithoutApproval: true
-        });
+        ISSUANCE memory issuanceOption_ =
+            ISSUANCE({authorizedMintWithoutApproval: true, authorizedBurnWithoutApproval: true});
 
-        AUTOMATIC_APPROVAL memory automaticApproval_ = AUTOMATIC_APPROVAL({
-            isActivate: true,
-            timeLimitBeforeAutomaticApproval: TIME_LIMIT_AUTO_APPROVAL
-        });
+        AUTOMATIC_APPROVAL memory automaticApproval_ =
+            AUTOMATIC_APPROVAL({isActivate: true, timeLimitBeforeAutomaticApproval: TIME_LIMIT_AUTO_APPROVAL});
 
-        AUTOMATIC_TRANSFER memory automaticTransfer_ = AUTOMATIC_TRANSFER({
-            isActivate: true,
-            cmtat: IERC20(address(CMTAT_CONTRACT))
-        });
+        AUTOMATIC_TRANSFER memory automaticTransfer_ =
+            AUTOMATIC_TRANSFER({isActivate: true, cmtat: IERC20(address(CMTAT_CONTRACT))});
         OPTION memory options = OPTION({
             issuance: issuanceOption_,
             timeLimit: timeLimit_,
@@ -44,25 +39,18 @@ contract CMTATIntegrationConditionalTransferWithTimeStampSet is Test, HelperCont
             automaticTransfer: automaticTransfer_
         });
 
-
-
         // RuleEngine
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleEngineMock = new RuleEngine(DEFAULT_ADMIN_ADDRESS, address(CMTAT_CONTRACT));
 
         // RuleConditionalTransfer
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleConditionalTransfer = new RuleConditionalTransfer(
-            DEFAULT_ADMIN_ADDRESS,
-            ZERO_ADDRESS,
-            ruleEngineMock,
-            options
-        );
+        ruleConditionalTransfer =
+            new RuleConditionalTransfer(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS, ruleEngineMock, options);
         // specific arrange
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleConditionalTransfer.grantRole(
-            RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE,
-            CONDITIONAL_TRANSFER_OPERATOR_ADDRESS
+            RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE, CONDITIONAL_TRANSFER_OPERATOR_ADDRESS
         );
 
         // RuleEngine
@@ -102,11 +90,7 @@ contract CMTATIntegrationConditionalTransferWithTimeStampSet is Test, HelperCont
             defaultValue
         );
         assertEq(resUint8, CODE_TRANSFER_REQUEST_NOT_APPROVED);
-        resUint8 = ruleConditionalTransfer.detectTransferRestriction(
-            ADDRESS1,
-            ADDRESS2,
-            5
-        );
+        resUint8 = ruleConditionalTransfer.detectTransferRestriction(ADDRESS1, ADDRESS2, 5);
         assertEq(resUint8, CODE_TRANSFER_REQUEST_NOT_APPROVED);
         // Assert
         // Arrange
@@ -123,7 +107,6 @@ contract CMTATIntegrationConditionalTransferWithTimeStampSet is Test, HelperCont
 
     function testCannotMakeAWholeTransferIfPartiallyApproved() public {
         CMTATIntegrationShare.testShareCannotMakeAWholeTransferIfPartiallyApproved();
-
     }
 
     function testCannotMakeATransferIfDelayExceeded() public {
@@ -131,11 +114,11 @@ contract CMTATIntegrationConditionalTransferWithTimeStampSet is Test, HelperCont
     }
 
     function testCanMakeATransferIfDelayJustInTime() public {
-       CMTATIntegrationShare.testShareCannotMakeATransferIfDelayJustInTime(TIME_LIMIT_TO_TRANSFER);
+        CMTATIntegrationShare.testShareCannotMakeATransferIfDelayJustInTime(TIME_LIMIT_TO_TRANSFER);
     }
 
     function testCanSetTimeLimitWithTransferExceeded() public {
-         CMTATIntegrationShare.testShareCanSetTimeLimitWithTransferExceeded(1 days + 1 seconds);
+        CMTATIntegrationShare.testShareCanSetTimeLimitWithTransferExceeded(1 days + 1 seconds);
     }
 
     function testCanMintWithoutApproval() public {
@@ -143,7 +126,7 @@ contract CMTATIntegrationConditionalTransferWithTimeStampSet is Test, HelperCont
     }
 
     function testCanBurnWithoutApproval() public {
-       CMTATIntegrationShare.testShareCanBurnWithoutApproval();
+        CMTATIntegrationShare.testShareCanBurnWithoutApproval();
     }
 
     function testCannotMintWithoutApproval() public {
@@ -151,26 +134,22 @@ contract CMTATIntegrationConditionalTransferWithTimeStampSet is Test, HelperCont
     }
 
     function testCannotBurnWithoutApproval() public {
-       CMTATIntegrationShare.testShareCannotBurnWithoutApproval();
+        CMTATIntegrationShare.testShareCannotBurnWithoutApproval();
     }
 
-     function testAutomaticTransferIfOptionsSet() public {
+    function testAutomaticTransferIfOptionsSet() public {
         CMTATIntegrationShare.testShareAutomaticTransferIfOptionsSet();
     }
 
-    function testCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime()
-        public
-    {
+    function testCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime() public {
         CMTATIntegrationShare.testShareCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime();
     }
 
     function testCanTransferIfAutomaticApprovalSetAndTimeExceeds() public {
-       CMTATIntegrationShare.testShareCanTransferIfAutomaticApprovalSetAndTimeExceeds();
+        CMTATIntegrationShare.testShareCanTransferIfAutomaticApprovalSetAndTimeExceeds();
     }
 
-    function testCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds()
-        public
-    {
+    function testCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds() public {
         CMTATIntegrationShare.testShareCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds();
     }
 }

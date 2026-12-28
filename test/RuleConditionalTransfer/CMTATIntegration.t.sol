@@ -11,24 +11,15 @@ import "./utils/CMTATIntegrationShare.sol";
 contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATIntegrationShare {
     // Arrange
     function setUp() public {
-        TIME_LIMIT memory timeLimit_ = TIME_LIMIT({
-            timeLimitToApprove: 7 days,
-            timeLimitToTransfer: 30 days
-        });
-        ISSUANCE memory issuanceOption_ = ISSUANCE({
-            authorizedMintWithoutApproval: true,
-            authorizedBurnWithoutApproval: true
-        });
+        TIME_LIMIT memory timeLimit_ = TIME_LIMIT({timeLimitToApprove: 7 days, timeLimitToTransfer: 30 days});
+        ISSUANCE memory issuanceOption_ =
+            ISSUANCE({authorizedMintWithoutApproval: true, authorizedBurnWithoutApproval: true});
 
-        AUTOMATIC_APPROVAL memory automaticApproval_ = AUTOMATIC_APPROVAL({
-            isActivate: false,
-            timeLimitBeforeAutomaticApproval: 0
-        });
+        AUTOMATIC_APPROVAL memory automaticApproval_ =
+            AUTOMATIC_APPROVAL({isActivate: false, timeLimitBeforeAutomaticApproval: 0});
 
-        AUTOMATIC_TRANSFER memory automaticTransfer_ = AUTOMATIC_TRANSFER({
-            isActivate: false,
-            cmtat: IERC20(address(0))
-        });
+        AUTOMATIC_TRANSFER memory automaticTransfer_ =
+            AUTOMATIC_TRANSFER({isActivate: false, cmtat: IERC20(address(0))});
         OPTION memory options = OPTION({
             issuance: issuanceOption_,
             timeLimit: timeLimit_,
@@ -46,17 +37,12 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
 
         // RuleConditionalTransfer
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleConditionalTransfer = new RuleConditionalTransfer(
-            DEFAULT_ADMIN_ADDRESS,
-            ZERO_ADDRESS,
-            ruleEngineMock,
-            options
-        );
+        ruleConditionalTransfer =
+            new RuleConditionalTransfer(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS, ruleEngineMock, options);
         // specific arrange
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleConditionalTransfer.grantRole(
-            RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE,
-            CONDITIONAL_TRANSFER_OPERATOR_ADDRESS
+            RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE, CONDITIONAL_TRANSFER_OPERATOR_ADDRESS
         );
 
         // RuleEngine
@@ -100,6 +86,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     function testCannotMakeAWholeTransferIfPartiallyApproved() public {
         CMTATIntegrationShare.testShareCannotMakeAWholeTransferIfPartiallyApproved();
     }
+
     function testCannotMakeATransferIfDelayExceeded() public {
         // // +30 days and one second
         CMTATIntegrationShare.testShareCannotMakeATransferIfDelayExceeded(2592001);
@@ -107,14 +94,14 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
 
     function testCannotMakeATransferIfDelayJustInTime() public {
         // 30 days
-       CMTATIntegrationShare.testShareCannotMakeATransferIfDelayJustInTime(2592000);
+        CMTATIntegrationShare.testShareCannotMakeATransferIfDelayJustInTime(2592000);
     }
 
     function testCanSetTimeLimitWithTransferExceeded() public {
-               // Assert
+        // Assert
         // Timeout
         // >1 days
-       CMTATIntegrationShare.testShareCanSetTimeLimitWithTransferExceeded(1 days + 1 seconds);
+        CMTATIntegrationShare.testShareCanSetTimeLimitWithTransferExceeded(1 days + 1 seconds);
     }
 
     function testCanMintWithoutApproval() public {
@@ -122,7 +109,7 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     }
 
     function testCanBurnWithoutApproval() public {
-       CMTATIntegrationShare.testShareCanBurnWithoutApproval();
+        CMTATIntegrationShare.testShareCanBurnWithoutApproval();
     }
 
     function testCannotMintWithoutApproval() public {
@@ -130,26 +117,22 @@ contract CMTATIntegrationConditionalTransfer is Test, HelperContract, CMTATInteg
     }
 
     function testCannotBurnWithoutApproval() public {
-       CMTATIntegrationShare.testShareCannotBurnWithoutApproval();
+        CMTATIntegrationShare.testShareCannotBurnWithoutApproval();
     }
 
     function testAutomaticTransferIfOptionsSet() public {
         CMTATIntegrationShare.testShareAutomaticTransferIfOptionsSet();
     }
 
-    function testCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime()
-        public
-    {
+    function testCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime() public {
         CMTATIntegrationShare.testShareCanTransferIfAutomaticApprovalSetAndTimeExceedsJustInTime();
     }
 
     function testCanTransferIfAutomaticApprovalSetAndTimeExceeds() public {
-       CMTATIntegrationShare.testShareCanTransferIfAutomaticApprovalSetAndTimeExceeds();
+        CMTATIntegrationShare.testShareCanTransferIfAutomaticApprovalSetAndTimeExceeds();
     }
 
-    function testCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds()
-        public
-    {
+    function testCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds() public {
         CMTATIntegrationShare.testShareCannotTransferIfAutomaticApprovalSetAndTimeNotExceeds();
     }
 }

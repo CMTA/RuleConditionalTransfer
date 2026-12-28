@@ -15,27 +15,16 @@ contract RuleConditionalTransferDeploymentTest is Test, HelperContract {
     // Arrange
     function setUp() public {}
 
-    function testSetMaxLimitIfZeroForAutomaticApprovalAndAutomaticTransfer()
-        public
-    {
-        TIME_LIMIT memory timeLimit_ = TIME_LIMIT({
-            timeLimitToApprove: 7 days,
-            timeLimitToTransfer: 30 days
-        });
+    function testSetMaxLimitIfZeroForAutomaticApprovalAndAutomaticTransfer() public {
+        TIME_LIMIT memory timeLimit_ = TIME_LIMIT({timeLimitToApprove: 7 days, timeLimitToTransfer: 30 days});
 
-        AUTOMATIC_APPROVAL memory automaticApproval_ = AUTOMATIC_APPROVAL({
-            isActivate: false,
-            timeLimitBeforeAutomaticApproval: 0
-        });
+        AUTOMATIC_APPROVAL memory automaticApproval_ =
+            AUTOMATIC_APPROVAL({isActivate: false, timeLimitBeforeAutomaticApproval: 0});
 
-        ISSUANCE memory issuanceOption_ = ISSUANCE({
-            authorizedMintWithoutApproval: false,
-            authorizedBurnWithoutApproval: false
-        });
-        AUTOMATIC_TRANSFER memory automaticTransfer_ = AUTOMATIC_TRANSFER({
-            isActivate: false,
-            cmtat: IERC20(address(0))
-        });
+        ISSUANCE memory issuanceOption_ =
+            ISSUANCE({authorizedMintWithoutApproval: false, authorizedBurnWithoutApproval: false});
+        AUTOMATIC_TRANSFER memory automaticTransfer_ =
+            AUTOMATIC_TRANSFER({isActivate: false, cmtat: IERC20(address(0))});
 
         OPTION memory options = OPTION({
             issuance: issuanceOption_,
@@ -51,12 +40,7 @@ contract RuleConditionalTransferDeploymentTest is Test, HelperContract {
                 AccessControlModuleStandalone.AccessControlModuleStandalone_AddressZeroNotAllowed.selector
             )
         );
-        ruleConditionalTransfer = new RuleConditionalTransfer(
-            ZERO_ADDRESS,
-            ZERO_ADDRESS,
-            ruleEngineMock,
-            options
-        );
+        ruleConditionalTransfer = new RuleConditionalTransfer(ZERO_ADDRESS, ZERO_ADDRESS, ruleEngineMock, options);
 
         // Test 2
         ruleCTDeployment = new RuleCTDeployment();
@@ -65,12 +49,7 @@ contract RuleConditionalTransferDeploymentTest is Test, HelperContract {
         TIME_LIMIT memory timeLimit;
         AUTOMATIC_APPROVAL memory automaticApproval;
         AUTOMATIC_TRANSFER memory automaticTransfer;
-        (
-            issuance,
-            timeLimit,
-            automaticApproval,
-            automaticTransfer
-        ) = ruleConditionalTransfer.options();
+        (issuance, timeLimit, automaticApproval, automaticTransfer) = ruleConditionalTransfer.options();
         assertEq(timeLimit.timeLimitToApprove, 7 days);
         assertEq(timeLimit.timeLimitToTransfer, 30 days);
     }

@@ -3,20 +3,16 @@ pragma solidity ^0.8.27;
 
 import "forge-std/Test.sol";
 import "../HelperContract.sol";
+
 /**
  * @title General functions of the RuleWhitelist
  */
 contract RuleConditionalTransferResetTest is Test, HelperContract {
     uint256 defaultValue = 10;
-    bytes32 defaultKey =
-        keccak256(abi.encode(ADDRESS1, ADDRESS2, defaultValue));
+    bytes32 defaultKey = keccak256(abi.encode(ADDRESS1, ADDRESS2, defaultValue));
 
     TransferRequestKeyElement transferRequestInput =
-        TransferRequestKeyElement({
-            from: ADDRESS1,
-            to: ADDRESS2,
-            value: defaultValue
-        });
+        TransferRequestKeyElement({from: ADDRESS1, to: ADDRESS2, value: defaultValue});
 
     uint256 value2 = 1;
     uint256 value3 = 2;
@@ -29,39 +25,22 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
     bytes32 key5 = keccak256(abi.encode(ADDRESS1, ADDRESS2, value5));
 
     TransferRequestKeyElement transferRequestInput2 =
-        TransferRequestKeyElement({
-            from: ADDRESS1,
-            to: ADDRESS2,
-            value: value2
-        });
+        TransferRequestKeyElement({from: ADDRESS1, to: ADDRESS2, value: value2});
 
     TransferRequestKeyElement transferRequestInput3 =
-        TransferRequestKeyElement({
-            from: ADDRESS2,
-            to: ADDRESS1,
-            value: value3
-        });
+        TransferRequestKeyElement({from: ADDRESS2, to: ADDRESS1, value: value3});
 
     // Arrange
     function setUp() public {
-        TIME_LIMIT memory timeLimit_ = TIME_LIMIT({
-            timeLimitToApprove: 7 days,
-            timeLimitToTransfer: 30 days
-        });
+        TIME_LIMIT memory timeLimit_ = TIME_LIMIT({timeLimitToApprove: 7 days, timeLimitToTransfer: 30 days});
 
-        AUTOMATIC_APPROVAL memory automaticApproval_ = AUTOMATIC_APPROVAL({
-            isActivate: false,
-            timeLimitBeforeAutomaticApproval: 0
-        });
+        AUTOMATIC_APPROVAL memory automaticApproval_ =
+            AUTOMATIC_APPROVAL({isActivate: false, timeLimitBeforeAutomaticApproval: 0});
 
-        ISSUANCE memory issuanceOption_ = ISSUANCE({
-            authorizedMintWithoutApproval: false,
-            authorizedBurnWithoutApproval: false
-        });
-        AUTOMATIC_TRANSFER memory automaticTransfer_ = AUTOMATIC_TRANSFER({
-            isActivate: false,
-            cmtat: IERC20(address(0))
-        });
+        ISSUANCE memory issuanceOption_ =
+            ISSUANCE({authorizedMintWithoutApproval: false, authorizedBurnWithoutApproval: false});
+        AUTOMATIC_TRANSFER memory automaticTransfer_ =
+            AUTOMATIC_TRANSFER({isActivate: false, cmtat: IERC20(address(0))});
 
         OPTION memory options = OPTION({
             issuance: issuanceOption_,
@@ -71,16 +50,11 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         });
         ruleEngineMock = new RuleEngine(RULE_ENGINE_OPERATOR_ADDRESS, ZERO_ADDRESS);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
-        ruleConditionalTransfer = new RuleConditionalTransfer(
-            DEFAULT_ADMIN_ADDRESS,
-            ZERO_ADDRESS,
-            ruleEngineMock,
-            options
-        );
+        ruleConditionalTransfer =
+            new RuleConditionalTransfer(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS, ruleEngineMock, options);
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         ruleConditionalTransfer.grantRole(
-            RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE,
-            CONDITIONAL_TRANSFER_OPERATOR_ADDRESS
+            RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE, CONDITIONAL_TRANSFER_OPERATOR_ADDRESS
         );
     }
 
@@ -114,8 +88,8 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         ruleConditionalTransfer.createTransferRequest(ADDRESS2, defaultValue);
 
         // Assert
-        TransferRequest memory transferRequest = ruleConditionalTransfer
-            .getRequestTrade(ADDRESS1, ADDRESS2, defaultValue);
+        TransferRequest memory transferRequest =
+            ruleConditionalTransfer.getRequestTrade(ADDRESS1, ADDRESS2, defaultValue);
         assertEq(transferRequest.key, defaultKey);
         assertEq(transferRequest.id, 0);
         assertEq(transferRequest.keyElement.from, ADDRESS1);
@@ -123,8 +97,7 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         assertEq(transferRequest.keyElement.value, defaultValue);
         assertEq(uint256(transferRequest.status), uint256(STATUS.WAIT));
 
-        TransferRequest[] memory transferRequests = ruleConditionalTransfer
-            .getRequestByStatus(STATUS.WAIT);
+        TransferRequest[] memory transferRequests = ruleConditionalTransfer.getRequestByStatus(STATUS.WAIT);
         assertEq(transferRequests[0].key, defaultKey);
         assertEq(transferRequests.length, 1);
     }
@@ -147,11 +120,7 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         vm.prank(ADDRESS1);
         ruleConditionalTransfer.createTransferRequest(ADDRESS2, defaultValue);
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            true
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, true);
 
         // Reset
         vm.prank(ADDRESS1);
@@ -246,11 +215,7 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
 
         // Denied
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            false
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, false);
 
         // Act
         // Reset
@@ -268,11 +233,7 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         vm.expectEmit(true, true, true, true);
         emit transferDenied(defaultKey, ADDRESS1, ADDRESS2, defaultValue, 0);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            false
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, false);
 
         // Act
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
@@ -281,8 +242,8 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         ruleConditionalTransfer.resetRequestStatus(0);
 
         // Assert
-        TransferRequest memory transferRequest = ruleConditionalTransfer
-            .getRequestTrade(ADDRESS1, ADDRESS2, defaultValue);
+        TransferRequest memory transferRequest =
+            ruleConditionalTransfer.getRequestTrade(ADDRESS1, ADDRESS2, defaultValue);
         assertEq(transferRequest.key, defaultKey);
         assertEq(transferRequest.id, 0);
         assertEq(transferRequest.keyElement.from, ADDRESS1);
@@ -298,11 +259,7 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         ruleConditionalTransfer.createTransferRequest(ADDRESS2, defaultValue);
 
         // Assert
-        transferRequest = ruleConditionalTransfer.getRequestTrade(
-            ADDRESS1,
-            ADDRESS2,
-            defaultValue
-        );
+        transferRequest = ruleConditionalTransfer.getRequestTrade(ADDRESS1, ADDRESS2, defaultValue);
         assertEq(transferRequest.key, defaultKey);
         assertEq(transferRequest.id, 0);
         assertEq(transferRequest.keyElement.from, ADDRESS1);
@@ -329,11 +286,7 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         vm.expectEmit(true, true, true, true);
         emit transferDenied(defaultKey, ADDRESS1, ADDRESS2, defaultValue, 0);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            false
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, false);
 
         // Act
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
@@ -346,8 +299,8 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         ruleConditionalTransfer.resetRequestStatusBatch(ids);
 
         // Assert
-        TransferRequest memory transferRequest = ruleConditionalTransfer
-            .getRequestTrade(ADDRESS1, ADDRESS2, defaultValue);
+        TransferRequest memory transferRequest =
+            ruleConditionalTransfer.getRequestTrade(ADDRESS1, ADDRESS2, defaultValue);
         assertEq(transferRequest.key, defaultKey);
         assertEq(transferRequest.id, 0);
         assertEq(transferRequest.keyElement.from, ADDRESS1);
@@ -355,11 +308,7 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         assertEq(transferRequest.keyElement.value, defaultValue);
         assertEq(uint256(transferRequest.status), uint256(STATUS.NONE));
 
-        transferRequest = ruleConditionalTransfer.getRequestTrade(
-            ADDRESS1,
-            ADDRESS2,
-            value2
-        );
+        transferRequest = ruleConditionalTransfer.getRequestTrade(ADDRESS1, ADDRESS2, value2);
         assertEq(transferRequest.key, key2);
         assertEq(transferRequest.id, 1);
         assertEq(transferRequest.keyElement.from, ADDRESS1);
@@ -367,11 +316,7 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         assertEq(transferRequest.keyElement.value, value2);
         assertEq(uint256(transferRequest.status), uint256(STATUS.NONE));
 
-        transferRequest = ruleConditionalTransfer.getRequestTrade(
-            ADDRESS1,
-            ADDRESS2,
-            value3
-        );
+        transferRequest = ruleConditionalTransfer.getRequestTrade(ADDRESS1, ADDRESS2, value3);
         assertEq(transferRequest.key, key3Hodler);
         assertEq(transferRequest.id, 2);
         assertEq(transferRequest.keyElement.from, ADDRESS1);
@@ -380,9 +325,7 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         assertEq(uint256(transferRequest.status), uint256(STATUS.NONE));
     }
 
-    function testCannotBatchResetADeniedRequestCreatedByHolderWithWrongId()
-        public
-    {
+    function testCannotBatchResetADeniedRequestCreatedByHolderWithWrongId() public {
         // Arrange
         _createTransferRequestBatchByHodler();
         uint256[] memory ids = new uint256[](3);
@@ -393,11 +336,7 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         vm.expectEmit(true, true, true, true);
         emit transferDenied(defaultKey, ADDRESS1, ADDRESS2, defaultValue, 0);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            false
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, false);
 
         // Act
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
@@ -405,20 +344,14 @@ contract RuleConditionalTransferResetTest is Test, HelperContract {
         ruleConditionalTransfer.resetRequestStatusBatch(ids);
     }
 
-    function testCannotBatchResetADeniedRequestCreatedByHolderWithEmptyArray()
-        public
-    {
+    function testCannotBatchResetADeniedRequestCreatedByHolderWithEmptyArray() public {
         // Arrange
         _createTransferRequestBatchByHodler();
         uint256[] memory ids = new uint256[](0);
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         vm.expectEmit(true, true, true, true);
         emit transferDenied(defaultKey, ADDRESS1, ADDRESS2, defaultValue, 0);
-        ruleConditionalTransfer.approveTransferRequest(
-            transferRequestInput,
-            0,
-            false
-        );
+        ruleConditionalTransfer.approveTransferRequest(transferRequestInput, 0, false);
 
         // Act
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
