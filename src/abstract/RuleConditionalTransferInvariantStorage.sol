@@ -38,7 +38,7 @@ abstract contract RuleConditionalTransferInvariantStorage is
     /**
      * @dev Performs the transfer automatically when the operator approves a request.
      * The token holder must first approve the rule to spend their tokens (standard ERC-20 approval).
-     * If the allowance is not sufficient, the request is approved without performing the transfer.
+     * If the allowance or the balance is not sufficient, the request is approved without performing the transfer.
      */
     struct AUTOMATIC_TRANSFER {
         bool isActivate;
@@ -103,6 +103,8 @@ abstract contract RuleConditionalTransferInvariantStorage is
     error RuleConditionalTransfer_EmptyArray();
     /// @notice A transfer of zero tokens never needs an approval, so a request for it is meaningless.
     error RuleConditionalTransfer_ZeroValueNotAllowed();
+    /// @notice The automatic approval delay has passed without an answer: the request can no longer be refused.
+    error RuleConditionalTransfer_AlreadyApprovedAutomatically();
     /* ==== Transfer === */
     /// @notice The transfer has no valid approved request.
     error RuleConditionalTransfer_InvalidTransfer(address rule, address from, address to, uint256 value, uint8 code);
@@ -124,9 +126,7 @@ abstract contract RuleConditionalTransferInvariantStorage is
 
     /* ============ Events ============ */
     /* ==== Requests === */
-    event transferProcessed(
-        bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id
-    );
+    event transferProcessed(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
     event transferWaiting(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
     event transferApproved(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
     event transferDenied(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);

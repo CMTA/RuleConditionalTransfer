@@ -42,7 +42,9 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
     /* ============ Options ============ */
     /**
      * @notice Set a whitelist. A transfer does not need an approved request if from and to are in the whitelist
-     * @dev Requires an allow-list from CMTA/Rules (`RuleWhitelist`), checked with ERC-165.
+     * @dev Meant for `RuleWhitelist` from CMTA/Rules. ERC-165 is used to refuse the deny-lists, but can not
+     * detect an allow-list with another purpose, such as `RuleReceiverWhitelist`.
+     * Whoever manages the whitelist can remove the need of an approval: trust them like the rule operator.
      * @param newWhitelistConditionalTransfer the whitelist, or the zero address to remove it
      */
     function setConditionalWhitelist(IAddressList newWhitelistConditionalTransfer) public virtual onlyRuleOperator {
@@ -70,9 +72,10 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
     /**
      * @notice set/unset the option to perform the transfer if the request is approved by the rule operator.
      * To perform the transfer, the token holder has to approve the rule to spend tokens on his behalf (standard ERC-20 approval).
-     * If the allowance is not sufficient, the request will be approved, but without performing the transfer.
+     * If the allowance or the balance is not sufficient, the request will be approved, but without performing the transfer.
      * @dev `cmtat` must be the token which uses this rule: an approval reverts if its transfer does not
-     * call the rule back.
+     * call the rule back. An approval, and the batch which contains it, also reverts if the token refuses the
+     * transfer for another reason (token paused, address frozen, other rule).
      */
     function setAutomaticTransfer(AUTOMATIC_TRANSFER calldata automaticTransfer_) public virtual onlyRuleOperator {
         options.automaticTransfer = automaticTransfer_;
@@ -93,6 +96,8 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
     /**
      * @notice  If the transfer is not approved or denied within {timeLimitBeforeAutomaticApproval},
      * the request is considered as approved during a transfer.
+     * @dev Once the delay has passed, the operator can no longer refuse the request, totally or partially.
+     * {resetRequestStatus} stays possible, for exceptional cases. Applies also to the existing requests.
      */
     function setAutomaticApproval(AUTOMATIC_APPROVAL calldata automaticApproval_) public virtual onlyRuleOperator {
         options.automaticApproval = automaticApproval_;
@@ -116,6 +121,8 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
      * @param keyElement contains from, to, value
      * @param partialValue amount approved. Put 0 if all the amount specified by value is approved.
      * @param isApproved approved (true) or refused (false). Put true if you use partialApproval
+     * @dev With a partial approval, the initial request is refused and a new request is created, already
+     * approved. {TIME_LIMIT} `timeLimitToApprove` and the automatic transfer do not apply to it.
      */
     function approveTransferRequest(
         TransferRequestKeyElement calldata keyElement,
@@ -260,9 +267,7 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
     function _resetRequestStatus(bytes32 key) internal virtual {
         TransferRequest storage request = transferRequests[key];
         request.status = STATUS.NONE;
-        emit transferReset(
-            key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id
-        );
+        emit transferReset(key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id);
     }
 
     function _approveRequest(bytes32 key, bool isApproved) internal virtual {
@@ -276,6 +281,7 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
             _setApproved(request);
             _automaticTransfer(request);
         } else {
+            require(!_isAutomaticallyApproved(request), RuleConditionalTransfer_AlreadyApprovedAutomatically());
             request.status = STATUS.DENIED;
             emit transferDenied(
                 key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id
@@ -284,7 +290,7 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
     }
 
     /**
-     * @dev Performs the approved transfer if the option is active and the allowance sufficient.
+     * @dev Performs the approved transfer if the option is active, and the allowance and the balance sufficient.
      * The request must be approved before the external call: the token calls back this rule, through the
      * RuleEngine or directly, which consumes the approval.
      */
@@ -295,18 +301,17 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
         }
         TransferRequestKeyElement memory element = request.keyElement;
         // A burn can not be performed with transferFrom
-        if (element.to == address(0) || token.allowance(element.from, address(this)) < element.value) {
+        if (
+            element.to == address(0) || token.allowance(element.from, address(this)) < element.value
+                || token.balanceOf(element.from) < element.value
+        ) {
             return;
         }
         token.safeTransferFrom(element.from, element.to, element.value);
-        if (request.status == STATUS.APPROVED) {
-            // An exempt transfer does not consume its request
-            require(
-                _isExempt(element.from, element.to),
-                RuleConditionalTransfer_ApprovalNotConsumed(address(token), element.from, element.to, element.value)
-            );
-            _updateProcessedTransfer(request);
-        }
+        require(
+            request.status == STATUS.EXECUTED,
+            RuleConditionalTransfer_ApprovalNotConsumed(address(token), element.from, element.to, element.value)
+        );
     }
 
     /**
@@ -321,6 +326,16 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferInva
         emit transferProcessed(
             request.key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id
         );
+    }
+
+    /**
+     * @dev Returns true if the option is active and the request waiting for longer than the delay
+     */
+    function _isAutomaticallyApproved(TransferRequest storage request) internal view virtual returns (bool) {
+        // Saturates: a delay of type(uint256).max means never
+        return options.automaticApproval.isActivate && request.status == STATUS.WAIT
+            && block.timestamp
+                >= Math.saturatingAdd(request.askTime, options.automaticApproval.timeLimitBeforeAutomaticApproval);
     }
 
     /**

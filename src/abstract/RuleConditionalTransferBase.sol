@@ -30,11 +30,15 @@ import {RuleConditionalTransferOperator} from "./RuleConditionalTransferOperator
  * @title RuleConditionalTransferBase
  * @notice Transfers must be requested by the token holder and approved by an operator before being executed.
  * @dev Access control is left to the deployable contracts. The rule works in two topologies:
- * - behind a RuleEngine: {bindRuleEngine}, the engine calls `transferred`;
+ * - behind a RuleEngine: {bindRuleEngine}, the engine calls `transferred`. {bindToken} is not needed;
  * - directly on a token (`token.setRuleEngine(rule)`): {bindToken}, the token calls `transferred`.
+ * With the wrong binding, every transfer reverts, but the views can not detect it. After a deployment, check
+ * that {isTransferExecutor} returns true for the engine, or for the token in the second case.
  *
  * WARNING: a request is identified by `(from, to, value)`, without the token. Bind only one token, or a
  * RuleEngine which serves only one token; otherwise a request approved for a token can be consumed by another.
+ * For the same reason, prefer a new rule to a rebinding. To rebind anyway: reset the requests which are WAIT
+ * (they can be approved automatically) and APPROVED, remove both bindings and update the automatic transfer.
  */
 abstract contract RuleConditionalTransferBase is
     VersionModule,
@@ -153,7 +157,12 @@ abstract contract RuleConditionalTransferBase is
         address from,
         address to,
         uint256 value
-    ) public virtual override(IRule, IRuleEngine) onlyTransferExecutor {
+    )
+        public
+        virtual
+        override(IRule, IRuleEngine)
+        onlyTransferExecutor
+    {
         _transferred(from, to, value);
     }
 
@@ -176,8 +185,8 @@ abstract contract RuleConditionalTransferBase is
     //////////////////////////////////////////////////////////////*/
     /**
      * @notice Binds the token which uses this rule directly, without a RuleEngine
-     * @dev Only one token can be bound. {unbindToken} does not clear the requests: reset the approved ones
-     * before binding another token.
+     * @dev Only one token can be bound. {unbindToken} does not clear the requests, see the warning at the top
+     * of this contract.
      * @param token address of the token
      */
     function bindToken(address token)
@@ -230,14 +239,31 @@ abstract contract RuleConditionalTransferBase is
 
     /**
      * @notice get Trade by status
-     * @dev Loops over all the requests: meant to be called off-chain
+     * @dev Loops over all the requests, which anyone can create: meant to be called off-chain. Use
+     * {getRequestByStatusInRange} if there are too many requests.
      * @param  _targetStatus The status of the transactions you want to retrieve
+     * @return array with corresponding transactions
+     */
+    function getRequestByStatus(STATUS _targetStatus) public view virtual returns (TransferRequest[] memory) {
+        return getRequestByStatusInRange(_targetStatus, 0, requestId);
+    }
+
+    /**
+     * @notice get Trade by status, among the requests whose id is in [start, end)
+     * @param  _targetStatus The status of the transactions you want to retrieve
+     * @param  start first id
+     * @param  end last id, excluded. Limited to the number of requests.
      * @return requests array with corresponding transactions
      */
-    function getRequestByStatus(STATUS _targetStatus) public view virtual returns (TransferRequest[] memory requests) {
-        uint256 totalRequestCount = requestId;
+    function getRequestByStatusInRange(STATUS _targetStatus, uint256 start, uint256 end)
+        public
+        view
+        virtual
+        returns (TransferRequest[] memory requests)
+    {
+        end = Math.min(end, requestId);
         uint256 requestCount = 0;
-        for (uint256 i = 0; i < totalRequestCount; ++i) {
+        for (uint256 i = start; i < end; ++i) {
             if (transferRequests[IdToKey[i]].status == _targetStatus) {
                 ++requestCount;
             }
@@ -245,7 +271,7 @@ abstract contract RuleConditionalTransferBase is
 
         requests = new TransferRequest[](requestCount);
         uint256 currentIndex = 0;
-        for (uint256 i = 0; i < totalRequestCount; ++i) {
+        for (uint256 i = start; i < end; ++i) {
             TransferRequest storage request = transferRequests[IdToKey[i]];
             if (request.status == _targetStatus) {
                 requests[currentIndex] = request;
@@ -285,7 +311,13 @@ abstract contract RuleConditionalTransferBase is
         address from,
         address to,
         uint256 value
-    ) public view virtual override(IERC1404Extend) returns (uint8) {
+    )
+        public
+        view
+        virtual
+        override(IERC1404Extend)
+        returns (uint8)
+    {
         return detectTransferRestriction(from, to, value);
     }
 
@@ -353,13 +385,21 @@ abstract contract RuleConditionalTransferBase is
     /**
      * @dev Consumes the approved request, or reverts. No effect for:
      * - a zero value: anyone can perform such a transferFrom without allowance, see CMTAT's {IRuleEngine};
-     * - an exempt transfer: an existing request keeps its status.
+     * - an exempt transfer without open request. An open request (WAIT or APPROVED) is executed, otherwise it
+     * could be used for a second transfer.
      */
     function _transferred(address from, address to, uint256 value) internal virtual {
-        if (value == 0 || _isExempt(from, to)) {
+        if (value == 0) {
             return;
         }
         TransferRequest storage request = transferRequests[_requestKey(from, to, value)];
+        if (_isExempt(from, to)) {
+            STATUS status = request.status;
+            if (status == STATUS.WAIT || status == STATUS.APPROVED) {
+                _updateProcessedTransfer(request);
+            }
+            return;
+        }
         require(
             _isApproved(request),
             RuleConditionalTransfer_InvalidTransfer(address(this), from, to, value, CODE_TRANSFER_REQUEST_NOT_APPROVED)
@@ -372,16 +412,10 @@ abstract contract RuleConditionalTransferBase is
      * waiting for longer than the automatic approval delay, if this option is active
      */
     function _isApproved(TransferRequest storage request) internal view virtual returns (bool) {
-        STATUS status = request.status;
-        if (status == STATUS.APPROVED) {
+        if (request.status == STATUS.APPROVED) {
             return block.timestamp <= request.maxTime;
         }
-        if (status == STATUS.WAIT && options.automaticApproval.isActivate) {
-            // Saturates: a delay of type(uint256).max means never
-            return block.timestamp
-                >= Math.saturatingAdd(request.askTime, options.automaticApproval.timeLimitBeforeAutomaticApproval);
-        }
-        return false;
+        return _isAutomaticallyApproved(request);
     }
 
     function _bindRuleEngine(address ruleEngine_) internal virtual {
