@@ -76,7 +76,23 @@ By default, a mint and a burn also need an approval. See [Configuration](./doc/R
 | `RuleConditionalTransfer` | Roles (OpenZeppelin `AccessControl`) |
 | `RuleConditionalTransferOwnable2Step` | One owner, transferred in two steps (OpenZeppelin `Ownable2Step`) |
 
-For a simpler rule without on-chain requests, time limits and options, see `RuleConditionalTransferLight` in [CMTA/Rules](https://github.com/CMTA/Rules), and the [comparison](./doc/comparison-RuleConditionalTransferLight.md).
+### Comparison with RuleConditionalTransferLight
+
+[CMTA/Rules](https://github.com/CMTA/Rules) contains a simpler rule, `RuleConditionalTransferLight`. Prefer it if the requests are handled off-chain and you do not need the options of this rule.
+
+| | **RuleConditionalTransfer** | **RuleConditionalTransferLight** |
+| :--- | :--- | :--- |
+| On-chain request by the token holder | Yes | No |
+| Approvals of the same transfer | One at a time | Several |
+| Time limits, automatic approval, whitelist | Yes | No |
+| Mint and burn | Need an approval, unless the options authorize them | Always authorized |
+| Transfer performed by the operator | Only for a request of the token holder | Without a request |
+| Gasless (ERC-2771) | Yes | No |
+| Contract size (version with roles) | 13,844 bytes | 6,731 bytes |
+
+In both cases, a transfer performed by the operator requires an ERC-20 allowance from the token holder to the rule.
+
+See the [full comparison](./doc/comparison-RuleConditionalTransferLight.md), which also covers the multi-token version, the equivalent functions, the gas cost and how to change from one rule to the other.
 
 ## Installation of the rule
 
@@ -134,6 +150,7 @@ The other commands are in [TOOLCHAIN.md](./doc/TOOLCHAIN.md).
 | **Topic** | **Document** |
 | :-------- | :----------- |
 | Full reference | [doc/README.md](./doc/README.md) |
+| Comparison with the light rules of CMTA/Rules | [comparison-RuleConditionalTransferLight.md](./doc/comparison-RuleConditionalTransferLight.md) |
 | Restriction codes | [codelist.md](./doc/codelist.md) |
 | Tools and commands | [TOOLCHAIN.md](./doc/TOOLCHAIN.md) |
 | Release history | [CHANGELOG.md](./CHANGELOG.md) |
