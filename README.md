@@ -154,6 +154,10 @@ The [Slither report](./doc/security/audits/tools/slither-report.md) in this repo
 
 To report a vulnerability, follow the [security policy of the CMTAT](https://github.com/CMTA/CMTAT/blob/master/SECURITY.md).
 
+## Development
+
+Parts of this project were written with the help of AI coding assistants, principally **Claude Code** (Anthropic).
+
 ## Intellectual property
 
 The code is released under the [Mozilla Public License 2.0](./LICENSE.md).
