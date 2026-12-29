@@ -44,6 +44,18 @@ The rule accepts a call to `transferred` only from the contracts bound to it. Th
 | Behind a RuleEngine | `rule.bindRuleEngine(ruleEngine)` (or put the engine in the constructor), `ruleEngine.addRule(rule)`, `token.setRuleEngine(ruleEngine)` |
 | Directly on the token | `rule.bindToken(token)`, `token.setRuleEngine(rule)` |
 
+```mermaid
+flowchart LR
+    subgraph S1["Behind a RuleEngine"]
+        T1["CMTAT"] -->|"transferred"| E1["RuleEngine"]
+        E1 -->|"transferred"| R1["RuleConditionalTransfer<br/>bindRuleEngine(ruleEngine)"]
+        E1 -->|"transferred"| O1["Other rules"]
+    end
+    subgraph S2["Directly on the token"]
+        T2["CMTAT"] -->|"transferred"| R2["RuleConditionalTransfer<br/>bindToken(token)"]
+    end
+```
+
 - Behind a RuleEngine, `bindRuleEngine` is mandatory and `bindToken` is not needed, even with the automatic transfer.
 - After the deployment, check that `rule.isTransferExecutor(caller)` returns true, where `caller` is the RuleEngine in the first case and the token in the second one. With the wrong binding, every transfer reverts, but `canTransfer` can not detect it.
 - Without any binding, the rule returns the code 85 for every transfer.
@@ -92,6 +104,21 @@ Once the delay has passed without an answer:
 
 A change of the option applies also to the existing requests: if it is deactivated, the requests which are still waiting can be refused again.
 
+The answers possible for a request with the status `WAIT`, with `approveTransferRequest` or `approveTransferRequestWithId`:
+
+```mermaid
+flowchart TD
+    A["Request WAIT"] --> B{"Answer of<br/>the operator"}
+    B -->|"approve"| C{"now <= askTime +<br/>timeLimitToApprove?"}
+    C -->|"no"| X1["Revert: timeExceeded"]
+    C -->|"yes"| D{"Automatic approval<br/>delay passed?"}
+    D -->|"no"| E["APPROVED<br/>maxTime = now + timeLimitToTransfer"]
+    D -->|"yes"| F["APPROVED<br/>no time limit"]
+    B -->|"refuse, or<br/>approve partially"| G{"Automatic approval<br/>delay passed?"}
+    G -->|"yes"| X2["Revert:<br/>AlreadyApprovedAutomatically"]
+    G -->|"no"| H["DENIED<br/>if partial: new request APPROVED<br/>for partialValue"]
+```
+
 ### Conditional Whitelist
 
 There is the possibility to add a Rule whitelist. If `from`and `to` are in the whitelist, a CMTAT transfer will be authorized by the rule without an approved requestTransfer.
@@ -113,7 +140,31 @@ To perform the transfer, the token holder has to `approve` the rule to spend tok
 - Deactivate the option before removing the rule from the token. Otherwise, the approvals revert.
 - A burn request is approved without performing the burn.
 
-![conditionalTransfer-automaticTransfer.drawio](../schema/rule/conditionalTransfer-automaticTransfer.drawio.png)
+```mermaid
+sequenceDiagram
+    actor H as Token holder
+    actor O as Rule operator
+    participant T as CMTAT
+    participant E as RuleEngine
+    participant R as RuleConditionalTransfer
+    H->>T: approve(rule, value)
+    H->>R: createTransferRequest(to, value)
+    Note over R: WAIT
+    O->>R: approveTransferRequest(...) or approveTransferRequestWithId(...)
+    Note over R: APPROVED
+    alt allowance and balance sufficient
+        R->>T: transferFrom(from, to, value)
+        T->>E: transferred(rule, from, to, value)
+        E->>R: transferred(rule, from, to, value)
+        Note over R: EXECUTED
+        R-->>E: no revert
+        E-->>T: no revert
+        Note over T: tokens moved
+        T-->>R: true
+    else allowance or balance too low
+        Note over R: stays APPROVED, no transfer
+    end
+```
 
 ## Schema
 
@@ -133,15 +184,102 @@ Each request has a status, which changes regarding the decision of the operator
 
 The default status is `NONE`.
 
-![conditionalTransfer-state machine.drawio](../schema/rule/conditionalTransfer-state machine.drawio.png)
+```mermaid
+stateDiagram-v2
+    [*] --> NONE
+    NONE --> WAIT: request by the token holder
+    NONE --> APPROVED: created and approved by the operator
+    WAIT --> APPROVED: approved by the operator
+    WAIT --> DENIED: refused by the operator
+    WAIT --> EXECUTED: transfer, approved automatically or exempt
+    WAIT --> NONE: cancelled or reset
+    APPROVED --> EXECUTED: transfer
+    APPROVED --> WAIT: new request, approval lost
+    APPROVED --> NONE: cancelled or reset
+    DENIED --> NONE: reset by the operator
+    EXECUTED --> WAIT: new request
+```
+
+Two functions of the operator are not limited to the arrows above:
+
+- `createTransferRequestWithApproval` sets the status to `APPROVED`, whatever the previous status;
+- `resetRequestStatus` sets the status to `NONE`, whatever the previous status.
+
+A new request of the token holder with the status `WAIT` keeps this status, with a new delay. An approval which has expired keeps the status `APPROVED`, but the transfer is refused.
 
 #### With the CMTAT
 
-![conditionalTransfer - CMTAT](../schema/rule/conditionalTransferCMTAT.drawio.png)
+```mermaid
+sequenceDiagram
+    actor H as Token holder
+    actor O as Rule operator
+    participant T as CMTAT
+    participant E as RuleEngine
+    participant R as RuleConditionalTransfer
+    H->>R: 1. createTransferRequest(to, value)
+    O->>R: 2. approveTransferRequest(...) or approveTransferRequestWithId(...)
+    H->>T: 3. transfer(to, value)
+    T->>E: 3a. transferred(from, to, value)
+    E->>R: 3b. transferred(from, to, value)
+    alt transfer approved
+        R-->>E: 3c. no revert
+        E-->>T: 3d. no revert
+        Note over T: 3e. perform the transfer
+    else transfer not approved
+        R--xE: 3c. revert InvalidTransfer
+        E--xT: 3d. revert
+        T--xH: 3e. the whole transaction reverts
+    end
+```
+
+With `transferFrom`, the CMTAT also gives the spender: `transferred(spender, from, to, value)`. The rule ignores it.
 
 #### With Storage
 
-![conditionalTransfer-Storage](../schema/rule/conditionalTransfer-Storage.drawio.png)
+```mermaid
+sequenceDiagram
+    actor H as Token holder
+    actor O as Rule operator
+    participant T as CMTAT
+    participant E as RuleEngine
+    participant R as RuleConditionalTransfer
+    participant S as Rule storage
+    H->>R: 1. createTransferRequest(to, value)
+    R->>S: 1b. create or update the request, WAIT
+    O->>R: 2. approveTransferRequest(...) or approveTransferRequestWithId(...)
+    R->>S: 2b. update the request, APPROVED
+    H->>T: 3. transfer(to, value)
+    T->>E: 3a. transferred(from, to, value)
+    E->>R: 3b. transferred(from, to, value)
+    R->>S: 3c. update the request, EXECUTED
+    R-->>E: 3d. no revert
+    E-->>T: 3e. no revert
+    Note over T: 3f. perform the transfer
+```
+
+#### Check during a transfer
+
+`transferred` applies these checks in this order. The views `detectTransferRestriction` and `canTransfer` give the same answer without changing the request, but return the code 85 if nothing is bound to the rule.
+
+```mermaid
+flowchart TD
+    A["transferred(from, to, value)"] --> B{"Caller bound<br/>to the rule?"}
+    B -->|"no"| X1["Revert:<br/>TransferExecutorUnauthorized"]
+    B -->|"yes"| C{"value = 0?"}
+    C -->|"yes"| OK["Authorized,<br/>request unchanged"]
+    C -->|"no"| D{"Exempt?<br/>whitelist, mint or burn option"}
+    D -->|"yes"| W{"Request WAIT<br/>or APPROVED?"}
+    W -->|"no"| OK
+    W -->|"yes"| EX["Authorized,<br/>request EXECUTED"]
+    D -->|"no"| F{"Status?"}
+    F -->|"APPROVED"| G{"now <= maxTime?"}
+    G -->|"yes"| EX
+    G -->|"no"| X2["Revert:<br/>InvalidTransfer, code 46"]
+    F -->|"WAIT"| I{"Automatic approval active<br/>and delay passed?"}
+    I -->|"yes"| EX
+    I -->|"no"| X2
+    F -->|"NONE, DENIED<br/>or EXECUTED"| X2
+```
 
 ## Request
 

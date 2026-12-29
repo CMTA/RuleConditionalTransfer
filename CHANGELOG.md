@@ -59,6 +59,10 @@ Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1
 - Both versions, both topologies and two versions of CMTAT, meta-transactions, fuzzing and invariants
 - Smoke test with Hardhat
 
+### Documentation
+
+- The schemas of the rule are now Mermaid diagrams, updated for v0.2.0, instead of images (except the Surya schemas). New diagrams: topologies, answer of the operator, check during a transfer
+
 ## v0.1.0
 
 First version of the rule in its own repository, extracted from [CMTA/RuleEngine](https://github.com/CMTA/RuleEngine).
