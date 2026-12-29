@@ -135,7 +135,7 @@ Measured with the settings of this repository: solc 0.8.39, optimizer with 200 r
 
 | **Runtime size (bytes)** | **Roles** | **`Ownable2Step`** |
 | :--- | ---: | ---: |
-| Full | 13,844 | 12,896 |
+| Full | 14,112 | 13,164 |
 | Light | 6,731 | 5,780 |
 | Light multi-token | 6,153 | 5,240 |
 
@@ -143,13 +143,13 @@ Gas of each call sent as a separate transaction, including the base cost of 21,0
 
 | **Call** | **Full** | **Light** |
 | :--- | ---: | ---: |
-| Request by the holder, first time | 207,375 | - |
-| Approval of this request | 77,506 | - |
-| Approval without a request, first time | 212,936 | 49,407 |
-| Approval without a request, same transfer after its execution | 70,605 | not measured |
-| Consumption of the approval (`transferred`) | 48,399 | 27,732 |
+| Request by the holder, first time | 183,103 | - |
+| Approval of this request | 53,592 | - |
+| Approval without a request, first time | 190,999 | 49,407 |
+| Approval without a request, same transfer after its execution | 48,668 | not measured |
+| Consumption of the approval (`transferred`) | 46,128 | 27,732 |
 
-`transferred` is normally called by the token during a transfer, so its base cost is not paid again. What matters is the difference: about 20,000 gas more for each transfer with the full rule. These figures are orders of magnitude, not a benchmark: they change with the options, the RuleEngine and the values already stored.
+`transferred` is normally called by the token during a transfer, so its base cost is not paid again. What matters is the difference: about 18,000 gas more for each transfer with the full rule. These figures are orders of magnitude, not a benchmark: they change with the options, the RuleEngine and the values already stored.
 
 ## Changing from one rule to the other
 

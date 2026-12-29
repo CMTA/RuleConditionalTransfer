@@ -51,6 +51,12 @@ Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1
 - `setConditionalWhitelist` takes a whitelist from CMTA/Rules and refuses a deny-list
 - A constructor with the zero address as admin reverts with `AccessControlModuleStandalone_AddressZeroNotAllowed`
 
+- The dates `askTime` and `maxTime` of a request are `uint64` and share one storage slot with its status: about 24,000 gas less for a new request, and as much for its approval. A request without deadline has a `maxTime` of `type(uint64).max`. The encoding of the returned data does not change, but the applications must update the ABI
+
+### Removed
+
+- The npm scripts and packages of Ethlint and Prettier, replaced by `forge fmt` and `forge lint`
+
 ### Fixed
 
 - A time limit of `type(uint256).max` means no limit, instead of an overflow
@@ -67,6 +73,7 @@ Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1
 - `doc/comparison-RuleConditionalTransferLight.md` compares the rule with the light rules of CMTA/Rules v0.7.0
 - The code list is aligned with CMTA/Rules v0.7.0
 - `doc/script/convert_links_for_pdf.sh` and `convert_links_for_pdf_root.sh` prepare `doc/README.md` and `README.md` to create a PDF specification
+- Code quality review: `doc/security/audits/tools/v0.2.0/CLAUDE_ANALYSIS.md`
 - New Slither and Aderyn reports with an assessment of each finding, new coverage report and Surya files. The Surya files of contracts which are not in this repository are removed
 
 ## v0.1.0

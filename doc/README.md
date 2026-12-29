@@ -238,6 +238,8 @@ An ERC-3643 token must use a RuleEngine, not the rule directly. It calls `create
 
 Unlike the CMTAT, the ERC-3643 implementation (T-REX) notifies a `forcedTransfer`, which therefore also needs a request.
 
+The ERC-3643 specification says that a mint bypasses the compliance rules. This rule still requires an approval for a mint, unless `authorizedMintWithoutApproval` is active: activate this option to follow the specification. The same applies to a burn with `authorizedBurnWithoutApproval`.
+
 **The rule has not been tested with a real ERC-3643 token**, only its functions `created` and `destroyed`.
 
 ### Interfaces (ERC-165)
@@ -281,8 +283,10 @@ Each change emits an event.
 Special values:
 
 - `type(uint256).max` for a time limit means no limit. For `timeLimitBeforeAutomaticApproval`, it means never.
+- `timeLimitToApprove = 0`: a request can be approved only in the block of its creation. In practice, the operator can then only refuse it, or replace it with `createTransferRequestWithApproval`. A constructor called with empty options gives this result.
 - `timeLimitToTransfer = 0`: an approval is valid only in the block of the approval.
 - `timeLimitBeforeAutomaticApproval = 0` with the option activated: each request is approved immediately.
+- `AUTOMATIC_TRANSFER` activated with the zero address as `cmtat`: the approvals succeed, but no transfer is performed.
 
 ### Automatic approval
 
@@ -509,9 +513,14 @@ flowchart TD
 | `from`    | Token holder                                                 |
 | `to`      | Token receiver                                               |
 | `value`   | `value` amount of tokens to transfer                         |
-| `askTime` | Date where the request has been created by the token holder  |
-| `maxTime` | date limit to perform the transfer after approval            |
+| `askTime` | Date when the request was created by the token holder (`uint64`) |
+| `maxTime` | Date limit to perform the transfer after approval (`uint64`). `type(uint64).max` means no limit |
 | `status`  | `request status`                                             |
+
+`askTime`, `maxTime` and `status` are stored together in one storage slot, because creating or approving a request writes two of them. Writing a new slot is one of the most expensive operations of the EVM: compared with three separate slots, this saves about 24,000 gas for a new request, and as much for its approval.
+
+- A `uint64` is large enough for a date in seconds: it covers about 584 billion years. The time limits of the options are still `uint256`, and a later deadline is reduced to `type(uint64).max`, which means no limit.
+- For the applications, nothing changes when they read a request: the ABI encodes a `uint64` on 32 bytes, like a `uint256`. Only the value for "no limit" is different.
 
 ### Initiate by the token holder(sender)
 
@@ -565,7 +574,8 @@ The CMTAT does not call the rule for a `forcedTransfer`. An open request for the
 
 ### Reading the requests
 
-- `getRequestTrade(from, to, value)` returns one request.
+- `getRequestTrade(from, to, value)` returns one request. With an id, use `transferRequests(IdToKey(requestId))`.
+- The status alone does not say if the transfer is possible now: a request approved automatically stays `WAIT`, and an expired approval stays `APPROVED`. Use `canTransfer`, or compare the current time with `askTime + timeLimitBeforeAutomaticApproval` (`WAIT`, if the automatic approval is active) or `maxTime` (`APPROVED`).
 - `getRequestByStatus(status)` loops over all the requests. Since anyone can create a request, it can become too expensive for a node: use `getRequestByStatusInRange(status, start, end)`, where `end` is excluded, or the events.
 
 ### Checking a transfer before sending it
@@ -729,6 +739,8 @@ The static analysis of v0.2.0 gives no result which requires a change:
 | :------- | :---------- | :--------- |
 | [Slither](https://github.com/crytic/slither) 0.11.6 | 1 High (false positive), 1 Medium (false positive), 10 Low, 16 Informational | [Report](./security/audits/tools/v0.2.0/slither-report.md), [assessment](./security/audits/tools/v0.2.0/slither-report-feedback.md) |
 | [Aderyn](https://github.com/Cyfrin/aderyn) 0.6.5 | 1 High (false positive), 7 Low | [Report](./security/audits/tools/v0.2.0/aderyn-report.md), [assessment](./security/audits/tools/v0.2.0/aderyn-report-feedback.md) |
+
+A [code quality review](./security/audits/tools/v0.2.0/CLAUDE_ANALYSIS.md) was made with Claude Code. It is not a security audit.
 
 The tests cover 97.8% of the lines and all the branches, see the [coverage report](./coverage/coverage/index.html).
 

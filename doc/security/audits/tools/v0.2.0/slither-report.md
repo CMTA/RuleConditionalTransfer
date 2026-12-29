@@ -37,9 +37,9 @@ Summary
 Impact: High
 Confidence: High
  - [ ] ID-0
-[RuleConditionalTransferOperator._automaticTransfer(RuleConditionalTransferStorageTypes.TransferRequest)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L303-L321) uses arbitrary from in transferFrom: [token.safeTransferFrom(element.from,element.to,element.value)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L316)
+[RuleConditionalTransferOperator._automaticTransfer(RuleConditionalTransferStorageTypes.TransferRequest)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L313-L331) uses arbitrary from in transferFrom: [token.safeTransferFrom(element.from,element.to,element.value)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L326)
 
-src/abstract/RuleConditionalTransferOperator.sol#L303-L321
+src/abstract/RuleConditionalTransferOperator.sol#L313-L331
 
 
 ## incorrect-equality
@@ -56,45 +56,37 @@ src/abstract/RuleConditionalTransferBase.sol#L258-L281
 Impact: Low
 Confidence: Medium
  - [ ] ID-2
-[RuleConditionalTransferOperator._automaticTransfer(RuleConditionalTransferStorageTypes.TransferRequest)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L303-L321) has external calls inside a loop: [element.to == address(0) || token.allowance(element.from,address(this)) < element.value || token.balanceOf(element.from) < element.value](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L311-L312)
+[RuleConditionalTransferOperator._automaticTransfer(RuleConditionalTransferStorageTypes.TransferRequest)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L313-L331) has external calls inside a loop: [element.to == address(0) || token.allowance(element.from,address(this)) < element.value || token.balanceOf(element.from) < element.value](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L321-L322)
 	Calls stack containing the loop:
 		RuleConditionalTransferOperator.approveTransferRequestBatchWithId(uint256[],bool[])
-		RuleConditionalTransferOperator.approveTransferRequestWithId(uint256,bool)
+		RuleConditionalTransferOperator._approveTransferRequestWithId(uint256,bool)
 		RuleConditionalTransferOperator._approveRequest(bytes32,bool)
 
-src/abstract/RuleConditionalTransferOperator.sol#L303-L321
+src/abstract/RuleConditionalTransferOperator.sol#L313-L331
 
 
  - [ ] ID-3
-[RuleConditionalTransferOperator._automaticTransfer(RuleConditionalTransferStorageTypes.TransferRequest)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L303-L321) has external calls inside a loop: [element.to == address(0) || token.allowance(element.from,address(this)) < element.value || token.balanceOf(element.from) < element.value](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L311-L312)
+[RuleConditionalTransferOperator._automaticTransfer(RuleConditionalTransferStorageTypes.TransferRequest)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L313-L331) has external calls inside a loop: [element.to == address(0) || token.allowance(element.from,address(this)) < element.value || token.balanceOf(element.from) < element.value](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L321-L322)
 	Calls stack containing the loop:
 		RuleConditionalTransferOperator.approveTransferRequestBatch(RuleConditionalTransferStorageTypes.TransferRequestKeyElement[],uint256[],bool[])
 		RuleConditionalTransferOperator._approveTransferRequestKeyElement(RuleConditionalTransferStorageTypes.TransferRequestKeyElement,uint256,bool)
 		RuleConditionalTransferOperator._approveRequest(bytes32,bool)
 
-src/abstract/RuleConditionalTransferOperator.sol#L303-L321
+src/abstract/RuleConditionalTransferOperator.sol#L313-L331
 
 
 ## timestamp
 Impact: Low
 Confidence: Medium
  - [ ] ID-4
-[RuleConditionalTransferOperator._approveRequest(bytes32,bool)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L279-L296) uses timestamp for comparisons
+[RuleConditionalTransferOperator._approveRequest(bytes32,bool)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L289-L306) uses timestamp for comparisons
 	Dangerous comparisons:
-	- [require(bool,error)(block.timestamp <= Math.saturatingAdd(request.askTime,options.timeLimit.timeLimitToApprove),revert RuleConditionalTransfer_timeExceeded()())](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L283-L286)
+	- [require(bool,error)(block.timestamp <= Math.saturatingAdd(request.askTime,options.timeLimit.timeLimitToApprove),revert RuleConditionalTransfer_timeExceeded()())](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L293-L296)
 
-src/abstract/RuleConditionalTransferOperator.sol#L279-L296
+src/abstract/RuleConditionalTransferOperator.sol#L289-L306
 
 
  - [ ] ID-5
-[RuleConditionalTransferOperator._isAutomaticallyApproved(RuleConditionalTransferStorageTypes.TransferRequest)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L340-L345) uses timestamp for comparisons
-	Dangerous comparisons:
-	- [options.automaticApproval.isActivate && request.status == STATUS.WAIT && block.timestamp >= Math.saturatingAdd(request.askTime,options.automaticApproval.timeLimitBeforeAutomaticApproval)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L342-L344)
-
-src/abstract/RuleConditionalTransferOperator.sol#L340-L345
-
-
- - [ ] ID-6
 [RuleConditionalTransferBase.getRequestByStatusInRange(RuleConditionalTransferStorageTypes.STATUS,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferBase.sol#L258-L281) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [transferRequests[IdToKey[i]].status == _targetStatus](../../../../../src/abstract/RuleConditionalTransferBase.sol#L267)
@@ -102,7 +94,7 @@ src/abstract/RuleConditionalTransferOperator.sol#L340-L345
 src/abstract/RuleConditionalTransferBase.sol#L258-L281
 
 
- - [ ] ID-7
+ - [ ] ID-6
 [RuleConditionalTransferBase._isApproved(RuleConditionalTransferStorageTypes.TransferRequest)](../../../../../src/abstract/RuleConditionalTransferBase.sol#L414-L419) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp <= request.maxTime](../../../../../src/abstract/RuleConditionalTransferBase.sol#L416)
@@ -110,12 +102,20 @@ src/abstract/RuleConditionalTransferBase.sol#L258-L281
 src/abstract/RuleConditionalTransferBase.sol#L414-L419
 
 
- - [ ] ID-8
+ - [ ] ID-7
 [RuleConditionalTransferBase.detectTransferRestriction(address,address,uint256)](../../../../../src/abstract/RuleConditionalTransferBase.sol#L287-L302) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [value == 0 || _isExempt(from,to) || _isApproved(transferRequests[_requestKey(from,to,value)])](../../../../../src/abstract/RuleConditionalTransferBase.sol#L298)
 
 src/abstract/RuleConditionalTransferBase.sol#L287-L302
+
+
+ - [ ] ID-8
+[RuleConditionalTransferOperator._isAutomaticallyApproved(RuleConditionalTransferStorageTypes.TransferRequest)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L350-L355) uses timestamp for comparisons
+	Dangerous comparisons:
+	- [options.automaticApproval.isActivate && request.status == STATUS.WAIT && block.timestamp >= Math.saturatingAdd(request.askTime,options.automaticApproval.timeLimitBeforeAutomaticApproval)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L352-L354)
+
+src/abstract/RuleConditionalTransferOperator.sol#L350-L355
 
 
  - [ ] ID-9
@@ -147,34 +147,34 @@ src/abstract/RuleConditionalTransferBase.sol#L391-L408
 Impact: Informational
 Confidence: Medium
  - [ ] ID-12
-[RuleConditionalTransferOperator._registerRequest(RuleConditionalTransferStorageTypes.TransferRequestKeyElement)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L245-L257) has costly operations inside a loop:
-	- [++ requestId](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L255)
+[RuleConditionalTransferOperator._registerRequest(RuleConditionalTransferStorageTypes.TransferRequestKeyElement)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L253-L265) has costly operations inside a loop:
+	- [++ requestId](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L263)
 	Calls stack containing the loop:
 		RuleConditionalTransferOperator.createTransferRequestWithApprovalBatch(RuleConditionalTransferStorageTypes.TransferRequestKeyElement[])
 		RuleConditionalTransferOperator._createTransferRequestWithApproval(RuleConditionalTransferStorageTypes.TransferRequestKeyElement)
 
-src/abstract/RuleConditionalTransferOperator.sol#L245-L257
+src/abstract/RuleConditionalTransferOperator.sol#L253-L265
 
 
  - [ ] ID-13
-[RuleConditionalTransferOperator._registerRequest(RuleConditionalTransferStorageTypes.TransferRequestKeyElement)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L245-L257) has costly operations inside a loop:
-	- [++ requestId](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L255)
+[RuleConditionalTransferOperator._registerRequest(RuleConditionalTransferStorageTypes.TransferRequestKeyElement)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L253-L265) has costly operations inside a loop:
+	- [++ requestId](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L263)
+	Calls stack containing the loop:
+		RuleConditionalTransferBase.createTransferRequestBatch(address[],uint256[])
+		RuleConditionalTransferBase.createTransferRequest(address,uint256)
+
+src/abstract/RuleConditionalTransferOperator.sol#L253-L265
+
+
+ - [ ] ID-14
+[RuleConditionalTransferOperator._registerRequest(RuleConditionalTransferStorageTypes.TransferRequestKeyElement)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L253-L265) has costly operations inside a loop:
+	- [++ requestId](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L263)
 	Calls stack containing the loop:
 		RuleConditionalTransferOperator.approveTransferRequestBatch(RuleConditionalTransferStorageTypes.TransferRequestKeyElement[],uint256[],bool[])
 		RuleConditionalTransferOperator._approveTransferRequestKeyElement(RuleConditionalTransferStorageTypes.TransferRequestKeyElement,uint256,bool)
 		RuleConditionalTransferOperator._createTransferRequestWithApproval(RuleConditionalTransferStorageTypes.TransferRequestKeyElement)
 
-src/abstract/RuleConditionalTransferOperator.sol#L245-L257
-
-
- - [ ] ID-14
-[RuleConditionalTransferOperator._registerRequest(RuleConditionalTransferStorageTypes.TransferRequestKeyElement)](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L245-L257) has costly operations inside a loop:
-	- [++ requestId](../../../../../src/abstract/RuleConditionalTransferOperator.sol#L255)
-	Calls stack containing the loop:
-		RuleConditionalTransferBase.createTransferRequestBatch(address[],uint256[])
-		RuleConditionalTransferBase.createTransferRequest(address,uint256)
-
-src/abstract/RuleConditionalTransferOperator.sol#L245-L257
+src/abstract/RuleConditionalTransferOperator.sol#L253-L265
 
 
 ## dead-code
@@ -196,9 +196,9 @@ src/RuleConditionalTransfer.sol#L78-L80
 Impact: Informational
 Confidence: High
  - [ ] ID-17
-Event [RuleConditionalTransferStorageTypes.transferDenied(bytes32,address,address,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L132) is not in CapWords
+Event [RuleConditionalTransferStorageTypes.transferDenied(bytes32,address,address,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L136) is not in CapWords
 
-src/abstract/RuleConditionalTransferStorageTypes.sol#L132
+src/abstract/RuleConditionalTransferStorageTypes.sol#L136
 
 
  - [ ] ID-18
@@ -226,27 +226,27 @@ src/abstract/RuleConditionalTransferOperator.sol#L27
 
 
  - [ ] ID-22
-Event [RuleConditionalTransferStorageTypes.transferApproved(bytes32,address,address,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L131) is not in CapWords
+Event [RuleConditionalTransferStorageTypes.transferApproved(bytes32,address,address,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L135) is not in CapWords
 
-src/abstract/RuleConditionalTransferStorageTypes.sol#L131
+src/abstract/RuleConditionalTransferStorageTypes.sol#L135
 
 
  - [ ] ID-23
-Event [RuleConditionalTransferStorageTypes.transferProcessed(bytes32,address,address,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L129) is not in CapWords
-
-src/abstract/RuleConditionalTransferStorageTypes.sol#L129
-
-
- - [ ] ID-24
-Event [RuleConditionalTransferStorageTypes.transferReset(bytes32,address,address,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L133) is not in CapWords
+Event [RuleConditionalTransferStorageTypes.transferProcessed(bytes32,address,address,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L133) is not in CapWords
 
 src/abstract/RuleConditionalTransferStorageTypes.sol#L133
 
 
- - [ ] ID-25
-Event [RuleConditionalTransferStorageTypes.transferWaiting(bytes32,address,address,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L130) is not in CapWords
+ - [ ] ID-24
+Event [RuleConditionalTransferStorageTypes.transferReset(bytes32,address,address,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L137) is not in CapWords
 
-src/abstract/RuleConditionalTransferStorageTypes.sol#L130
+src/abstract/RuleConditionalTransferStorageTypes.sol#L137
+
+
+ - [ ] ID-25
+Event [RuleConditionalTransferStorageTypes.transferWaiting(bytes32,address,address,uint256,uint256)](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L134) is not in CapWords
+
+src/abstract/RuleConditionalTransferStorageTypes.sol#L134
 
 
  - [ ] ID-26
@@ -259,5 +259,3 @@ src/abstract/RuleConditionalTransferBase.sol#L258
 Struct [RuleConditionalTransferStorageTypes.TIME_LIMIT](../../../../../src/abstract/RuleConditionalTransferStorageTypes.sol#L55-L60) is not in CapWords
 
 src/abstract/RuleConditionalTransferStorageTypes.sol#L55-L60
-
-

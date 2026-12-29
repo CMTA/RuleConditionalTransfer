@@ -5,7 +5,7 @@
 
 |  File Name  |  SHA-1 Hash  |
 |-------------|--------------|
-| ./abstract/RuleConditionalTransferOperator.sol | 9bd93b5cb3bbb6f08f166ed2ecaa6581ebb54bb5 |
+| ./abstract/RuleConditionalTransferOperator.sol | b6f2529e8a38e64709f5652adf40730fdeab8950 |
 
 
 ### Contracts Description Table
@@ -29,6 +29,8 @@
 | └ | approveTransferRequestBatch | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | createTransferRequestWithApprovalBatch | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | resetRequestStatusBatch | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | _approveTransferRequestWithId | Internal 🔒 | 🛑  | |
+| └ | _resetRequestStatusWithId | Internal 🔒 | 🛑  | |
 | └ | _approveTransferRequestKeyElement | Internal 🔒 | 🛑  | |
 | └ | _createTransferRequestWithApproval | Internal 🔒 | 🛑  | |
 | └ | _registerRequest | Internal 🔒 | 🛑  | |
