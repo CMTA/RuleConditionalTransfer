@@ -6,11 +6,6 @@
   "scripts": {
     "hardhat:compile": "npx hardhat compile",
     "hardhat:test": "npx hardhat test test/hardhat/smoke.test.js",
-    "lint:sol": "npx solium -d src",
-    "lint:sol:fix": "npx solium -d src --fix",
-    "lint:sol:test": "npx solium -d test",
-    "lint:sol:test:fix": "npx solium -d test --fix",
-    "lint:sol:prettier": "npx prettier --write 'src/**/*.sol' 'test/**/*.sol'",
     "uml": "npx sol2uml class src",
     "uml:test": "npx sol2uml class test",
     "surya:report": "npx surya mdreport surya_report_conditionalTransfer.md src/RuleConditionalTransfer.sol",
@@ -20,9 +15,7 @@
   "devDependencies": {
     "@nomicfoundation/hardhat-foundry": "^1.2.1",
     "@nomicfoundation/hardhat-toolbox": "^6.1.2",
-    "ethlint": "^1.2.5",
     "hardhat": "^2.30.0",
-    "prettier-plugin-solidity": "^1.0.0-rc.1",
     "sol2uml": "^2.5.20",
     "solidity-docgen": "^0.6.0-beta.36",
     "surya": "^0.4.6"

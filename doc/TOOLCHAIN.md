@@ -38,13 +38,6 @@ This section concerns the packages installed in the section `devDependencies` of
 
 Plugins used by the Hardhat smoke test (ethers, chai matchers)
 
-**[Ethlint](https://github.com/duaraghav8/Ethlint)**
-Solidity static analyzer.
-
-**[prettier-plugin-solidity](https://github.com/prettier-solidity/prettier-plugin-solidity)**
-
-A [Prettier plugin](https://prettier.io/docs/en/plugins.html) for automatically formatting your [Solidity](https://github.com/ethereum/solidity) code.
-
 #### Documentation
 
 **[sol2uml](https://github.com/naddison36/sol2uml)**
@@ -184,21 +177,8 @@ The code is formatted with `forge fmt`, which must be run before a release:
 forge fmt
 ```
 
-These other tools are also available. Prettier uses a different format: do not use it on the code.
+`forge lint` reports style and safety remarks:
 
-[Prettier](https://github.com/prettier-solidity/prettier-plugin-solidity)
-
+```bash
+forge lint src
 ```
-npm run-script lint:sol:prettier 
-```
-
-[Ethlint / Solium](https://github.com/duaraghav8/Ethlint)
-
-```
-npm run-script lint:sol 
-npm run-script lint:sol:fix 
-npm run-script lint:sol:test 
-npm run-script lint:sol:test:fix
-```
-
-The related components can be installed with `npm install` (see [package.json](../package.json)). 
