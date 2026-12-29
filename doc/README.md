@@ -723,12 +723,12 @@ No, see [Bindings](#bindings). Deploy one rule, and one RuleEngine, for each tok
 
 The static analysis of v0.2.0 gives no result which requires a change:
 
-| **Tool** | **Results** |
-| :------- | :---------- |
-| [Slither](https://github.com/crytic/slither) 0.11.6 | 17 results, false positives or by design |
-| [Aderyn](https://github.com/Cyfrin/aderyn) | 2 High, both false positives, and 7 Low |
+| **Tool** | **Results** | **Report** |
+| :------- | :---------- | :--------- |
+| [Slither](https://github.com/crytic/slither) 0.11.6 | 1 High (false positive), 1 Medium (false positive), 10 Low, 16 Informational | [Report](./security/audits/tools/v0.2.0/slither-report.md), [assessment](./security/audits/tools/v0.2.0/slither-report-feedback.md) |
+| [Aderyn](https://github.com/Cyfrin/aderyn) 0.6.5 | 1 High (false positive), 7 Low | [Report](./security/audits/tools/v0.2.0/aderyn-report.md), [assessment](./security/audits/tools/v0.2.0/aderyn-report-feedback.md) |
 
-The [Slither report](./security/audits/tools/slither-report.md) in this repository is older: it concerns the code before v0.2.0.
+The tests cover 97.8% of the lines and all the branches, see the [coverage report](./coverage/coverage/index.html).
 
 To report a vulnerability, follow the [security policy of the CMTAT](https://github.com/CMTA/CMTAT/blob/master/SECURITY.md).
 

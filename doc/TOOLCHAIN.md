@@ -2,7 +2,7 @@
 
 ## Foundry
 
-The project is built and tested with [Foundry](https://getfoundry.sh/) v1.5.0, with forge-std v1.18.0.
+The project is built and tested with [Foundry](https://getfoundry.sh/), versions 1.5.0 and 1.11.0, with forge-std v1.18.0.
 
 | **Command** | **Description** |
 | :---------- | :-------------- |
@@ -154,14 +154,37 @@ Then export `README_UPDATE.md` to PDF with a Markdown editor which renders the M
 >Slither is a Solidity static analysis framework written in Python3
 
 ```bash
-slither .  --checklist --filter-paths "openzeppelin-contracts|test|CMTAT|forge-std" > slither-report.md
+slither . --checklist --filter-paths "node_modules,lib,test,forge-std,mocks" > slither-report.md
 ```
 
+### [Aderyn](https://github.com/Cyfrin/aderyn)
 
+>Aderyn is a Solidity static analyzer written in Rust
+
+```bash
+aderyn . --src src -o aderyn-report.md
+```
+
+The reports of each version are in [doc/security/audits/tools](./security/audits/tools).
+
+### Coverage report
+
+`genhtml` is part of [LCOV](https://github.com/linux-test-project/lcov).
+
+```bash
+forge coverage --no-match-coverage '(lib|test)/' --report lcov --report-file doc/coverage/lcov.info
+genhtml doc/coverage/lcov.info --branch-coverage -o doc/coverage/coverage
+```
 
 ## Code style guidelines
 
-We use the following tools to ensure consistent coding style:
+The code is formatted with `forge fmt`, which must be run before a release:
+
+```bash
+forge fmt
+```
+
+These other tools are also available. Prettier uses a different format: do not use it on the code.
 
 [Prettier](https://github.com/prettier-solidity/prettier-plugin-solidity)
 

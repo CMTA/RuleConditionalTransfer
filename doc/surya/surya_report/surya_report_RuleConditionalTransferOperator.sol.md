@@ -5,7 +5,7 @@
 
 |  File Name  |  SHA-1 Hash  |
 |-------------|--------------|
-| ./rules/operation/abstract/RuleConditionalTransferOperator.sol | 51e02c78db77b0f0984e14cfad7a5def39bc1964 |
+| ./abstract/RuleConditionalTransferOperator.sol | 9bd93b5cb3bbb6f08f166ed2ecaa6581ebb54bb5 |
 
 
 ### Contracts Description Table
@@ -15,27 +15,33 @@
 |:----------:|:-------------------:|:----------------:|:----------------:|:---------------:|
 |     └      |  **Function Name**  |  **Visibility**  |  **Mutability**  |  **Modifiers**  |
 ||||||
-| **RuleConditionalTransferOperator** | Implementation | AccessControl, RuleConditionalTransferInvariantStorage |||
-| └ | setConditionalWhitelist | Public ❗️ | 🛑  | onlyRole |
-| └ | setIssuanceOptions | Public ❗️ | 🛑  | onlyRole |
-| └ | setAutomaticTransfer | Public ❗️ | 🛑  | onlyRole |
-| └ | setTimeLimit | Public ❗️ | 🛑  | onlyRole |
-| └ | setAutomaticApproval | Public ❗️ | 🛑  | onlyRole |
-| └ | createTransferRequestWithApproval | Public ❗️ | 🛑  | onlyRole |
-| └ | approveTransferRequest | Public ❗️ | 🛑  | onlyRole |
-| └ | approveTransferRequestWithId | Public ❗️ | 🛑  | onlyRole |
-| └ | resetRequestStatus | Public ❗️ | 🛑  | onlyRole |
-| └ | approveTransferRequestBatchWithId | Public ❗️ | 🛑  | onlyRole |
-| └ | approveTransferRequestBatch | Public ❗️ | 🛑  | onlyRole |
-| └ | createTransferRequestWithApprovalBatch | Public ❗️ | 🛑  | onlyRole |
-| └ | resetRequestStatusBatch | Public ❗️ | 🛑  | onlyRole |
-| └ | hasRole | Public ❗️ |   |NO❗️ |
+| **RuleConditionalTransferOperator** | Implementation | RuleConditionalTransferStorageTypes |||
+| └ | setConditionalWhitelist | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | setIssuanceOptions | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | setAutomaticTransfer | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | setTimeLimit | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | setAutomaticApproval | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | createTransferRequestWithApproval | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | approveTransferRequest | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | approveTransferRequestWithId | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | resetRequestStatus | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | approveTransferRequestBatchWithId | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | approveTransferRequestBatch | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | createTransferRequestWithApprovalBatch | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | resetRequestStatusBatch | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | _approveTransferRequestKeyElement | Internal 🔒 | 🛑  | |
 | └ | _createTransferRequestWithApproval | Internal 🔒 | 🛑  | |
+| └ | _registerRequest | Internal 🔒 | 🛑  | |
+| └ | _setApproved | Internal 🔒 | 🛑  | |
 | └ | _resetRequestStatus | Internal 🔒 | 🛑  | |
-| └ | _checkRequestStatus | Internal 🔒 |   | |
 | └ | _approveRequest | Internal 🔒 | 🛑  | |
+| └ | _automaticTransfer | Internal 🔒 | 🛑  | |
 | └ | _updateProcessedTransfer | Internal 🔒 | 🛑  | |
+| └ | _isAutomaticallyApproved | Internal 🔒 |   | |
+| └ | _isExempt | Internal 🔒 |   | |
+| └ | _checkRequestId | Internal 🔒 |   | |
+| └ | _requestKey | Internal 🔒 |   | |
+| └ | _authorizeRuleOperator | Internal 🔒 |   | |
 
 
 ### Legend

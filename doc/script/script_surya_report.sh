@@ -1,13 +1,13 @@
-#/bin/bash
+#!/bin/bash
 cd '../../'
 DIR=$(pwd)
 DIR_OUT=${DIR}/docOut/surya_report
 if ! [ -d "$DIR_OUT" ]; then
-    mkdir ./docOut/surya_report
+    mkdir -p ./docOut/surya_report
 fi
 cd './src'
 DIR=$(pwd)
-for i in $(find $dir -type f);
+for i in $(find . -type f);
 do
     filename=${i##*/}
     ext=${i##*.}

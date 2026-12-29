@@ -7,13 +7,13 @@ Please follow [https://changelog.md/](https://changelog.md/) conventions.
 > Before a new release, perform the following tasks
 
 - Code: Update the version name, variable VERSION
-- Run linter
+- Format the code
 
-> npm run-script lint:sol:prettier
+> forge fmt
 
 - Documentation
   - Perform a code coverage and update the files in the corresponding directory [./doc/coverage](./doc/coverage)
-  - Perform an audit with several audit tools (Mythril and Slither), update the report in the corresponding directory [./doc/security/audits/tools](./doc/security/audits/tools)
+  - Perform an audit with several audit tools (Slither and Aderyn), add the reports and their assessment in a directory for the version in [./doc/security/audits/tools](./doc/security/audits/tools)
   - Update surya doc by running the 3 scripts in [./doc/script](./doc/script)
   - Update changelog
 - After the tag is pushed, create the PDF specification, see [TOOLCHAIN.md](./doc/TOOLCHAIN.md#pdf-specification)
@@ -66,6 +66,7 @@ Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1
 - The README is a summary. The full reference is `doc/README.md` (before: `doc/technical/RuleConditionalTransfer.md`), with new sections: deployment steps, compatibility with CMTAT and ERC-3643, functions, events and errors, trust model, gasless support, comparison with `RuleConditionalTransferLight`
 - The code list is aligned with CMTA/Rules v0.7.0
 - `doc/script/convert_links_for_pdf.sh` and `convert_links_for_pdf_root.sh` prepare `doc/README.md` and `README.md` to create a PDF specification
+- New Slither and Aderyn reports with an assessment of each finding, new coverage report and Surya files. The Surya files of contracts which are not in this repository are removed
 
 ## v0.1.0
 
