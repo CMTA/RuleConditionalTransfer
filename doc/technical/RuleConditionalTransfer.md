@@ -1,12 +1,59 @@
 # Rule ConditionalTransfer
 
-[TOC]
+This page is the full reference of the rule. The [README](../../README.md) is a summary.
 
-This page describes a Conditional Transfer implementation. This rule requires that transfers have to be approved before being executed by the token holders.
+<!-- toc -->
 
-In the Swiss law, this rule allows to implement a specific restriction called *Vinkulierung*.
+- [Introduction](#introduction)
+  - [Which conditional transfer rule to use](#which-conditional-transfer-rule-to-use)
+  - [Swiss Law requirement](#swiss-law-requirement)
+- [Installation of the rule](#installation-of-the-rule)
+  - [Bindings](#bindings)
+  - [Constructor](#constructor)
+  - [Deployment steps](#deployment-steps)
+  - [Removing the rule](#removing-the-rule)
+- [Compatibility](#compatibility)
+  - [CMTAT](#cmtat)
+  - [ERC-3643](#erc-3643)
+  - [Interfaces (ERC-165)](#interfaces-erc-165)
+- [Configuration](#configuration)
+  - [Options/Parameters](#optionsparameters)
+  - [Automatic approval](#automatic-approval)
+  - [Conditional Whitelist](#conditional-whitelist)
+  - [Automatic transfer after approval](#automatic-transfer-after-approval)
+- [Schema](#schema)
+  - [Graph](#graph)
+  - [Inheritance](#inheritance)
+  - [Workflow](#workflow)
+- [Request](#request)
+  - [Status](#status-1)
+  - [Attributes](#attributes)
+  - [Initiate by the token holder(sender)](#initiate-by-the-token-holdersender)
+  - [Initiate by the operator](#initiate-by-the-operator)
+  - [Partial approval](#partial-approval)
+  - [Amount of zero](#amount-of-zero)
+  - [Batch](#batch)
+  - [Forced transfer](#forced-transfer)
+  - [Reading the requests](#reading-the-requests)
+  - [Checking a transfer before sending it](#checking-a-transfer-before-sending-it)
+- [Functions](#functions)
+  - [Token holder](#token-holder)
+  - [Rule operator](#rule-operator)
+  - [Compliance manager](#compliance-manager)
+  - [Views](#views)
+  - [Events](#events)
+  - [Main errors](#main-errors)
+- [Restriction codes](#restriction-codes)
+- [Access Control](#access-control)
+  - [Trust model](#trust-model)
+- [Gasless support (ERC-2771)](#gasless-support-erc-2771)
+- [Time Condition](#time-condition)
+- [FAQ](#faq)
+- [References](#references)
 
+<!-- /toc -->
 
+This rule requires that each transfer is approved by an operator before the token holder executes it. In Swiss law, it allows to implement a specific restriction called *Vinkulierung*.
 
 ## Introduction
 
@@ -19,11 +66,29 @@ Two versions can be deployed. They have the same behavior and the same construct
 | `RuleConditionalTransfer` | Roles (OpenZeppelin `AccessControl`) |
 | `RuleConditionalTransferOwnable2Step` | One owner, transferred in two steps (OpenZeppelin `Ownable2Step`) |
 
-Why use a dedicated rule instead of directly implementing the solution directly in the CMTAT ?
+Why use a dedicated rule instead of implementing the restriction directly in the CMTAT?
 
-1. This feature is not a standard features common to all tokens. 
-2. The CMTAT is curently too “heavy” and its contract code size is close to the maximum size limit (if the snapshot module is included), it is not possible to include new features inside.
-3. With the new version of the RuleEngine, it is now possible to update the storage of a rule during a transfer call from the CMTAT by using an operation rule.
+1. This feature is not common to all tokens.
+2. The size of the CMTAT is close to the maximum contract size, so there is little room for new features inside.
+3. An operation rule can update its storage during a transfer called from the CMTAT.
+
+### Which conditional transfer rule to use
+
+[CMTA/Rules](https://github.com/CMTA/Rules) contains a simpler version, `RuleConditionalTransferLight`. Prefer it if you do not need the options of this rule.
+
+| | **RuleConditionalTransfer** (this repository) | **RuleConditionalTransferLight** (CMTA/Rules) |
+| :--- | :--- | :--- |
+| On-chain request by the token holder | Yes, with a status | No, the request is made off-chain |
+| Approval by the operator | One per `from`, `to` and `value` at a time | Counter: the same transfer can be approved several times |
+| Time limits (approval, transfer) | Yes | No |
+| Automatic approval after a delay | Yes | No |
+| Transfer performed with the approval | Option `AUTOMATIC_TRANSFER` | Function `approveAndTransferIfAllowed` |
+| Transfers without approval between whitelisted addresses | Yes | No |
+| Mint and burn | Need an approval, unless the options authorize them | Never need an approval |
+| Transfer of zero token | Always authorized | Needs an approval (v0.7.0) |
+| Gasless (ERC-2771) | Yes | No |
+
+Both rules return the code 46 with the same message.
 
 ### Swiss Law requirement
 
@@ -37,12 +102,14 @@ This option can be activated by setting the option `AUTOMATIC_TRANSFER` in the r
 
 ## Installation of the rule
 
+### Bindings
+
 The rule accepts a call to `transferred` only from the contracts bound to it. The choice depends on who calls the rule:
 
-| **Topology** | **Steps** |
-| :----------- | :-------- |
-| Behind a RuleEngine | `rule.bindRuleEngine(ruleEngine)` (or put the engine in the constructor), `ruleEngine.addRule(rule)`, `token.setRuleEngine(ruleEngine)` |
-| Directly on the token | `rule.bindToken(token)`, `token.setRuleEngine(rule)` |
+| **Topology** | **Who calls the rule** | **Binding on the rule** | **Use it when** |
+| :----------- | :--------------------- | :---------------------- | :-------------- |
+| Behind a RuleEngine | The RuleEngine | `rule.bindRuleEngine(ruleEngine)`, or the constructor | Other rules are needed, now or later |
+| Directly on the token | The token | `rule.bindToken(token)` | This rule is the only one |
 
 ```mermaid
 flowchart LR
@@ -56,11 +123,115 @@ flowchart LR
     end
 ```
 
-- Behind a RuleEngine, `bindRuleEngine` is mandatory and `bindToken` is not needed, even with the automatic transfer.
-- After the deployment, check that `rule.isTransferExecutor(caller)` returns true, where `caller` is the RuleEngine in the first case and the token in the second one. With the wrong binding, every transfer reverts, but `canTransfer` can not detect it.
-- Without any binding, the rule returns the code 85 for every transfer.
+- Behind a RuleEngine, `bindRuleEngine` is mandatory and `bindToken` is not needed on the rule, even with the automatic transfer. The RuleEngine has its own binding: the token must be bound on it with `ruleEngine.bindToken(token)`.
 - **One rule serves one token.** A request does not contain the address of the token: use a RuleEngine which serves only one token.
+- Only one token and one RuleEngine can be bound at the same time.
 - Prefer a new rule to a rebinding. To rebind anyway: reset the requests with the status `WAIT` and `APPROVED`, remove both bindings (`unbindToken`, `unbindRuleEngine`) and update the automatic transfer option. Removing a binding does not clear the requests.
+
+### Constructor
+
+`RuleConditionalTransfer` and `RuleConditionalTransferOwnable2Step` have the same parameters:
+
+| **Parameter** | **Description** |
+| :------------ | :-------------- |
+| `admin` or `owner_` | Receives the default admin role, or the ownership. The zero address is refused |
+| `forwarderIrrevocable` | ERC-2771 forwarder, which can not be changed later. Zero address: no gasless support |
+| `ruleEngineContract` | RuleEngine to bind. Zero address: bind it, or a token, later |
+| `options_` | Initial [options](#optionsparameters), which can be changed later |
+
+### Deployment steps
+
+The rule, or the RuleEngine, can be given to the constructor of the token (`Engine(ruleEngine)`), or set later with `token.setRuleEngine`. With the constructor, no operation is possible before the bindings are done. With `setRuleEngine`, the token has no restriction until this call: do not mint before.
+
+**Directly on the token**
+
+1. Deploy the rule, without RuleEngine.
+2. Deploy the token with the rule as RuleEngine.
+3. `rule.bindToken(token)`.
+
+**Behind a RuleEngine**
+
+1. Deploy the RuleEngine without token: `RuleEngine(admin, address(0))`.
+2. Deploy the rule with this RuleEngine in the constructor, or call `rule.bindRuleEngine(ruleEngine)`.
+3. `ruleEngine.addRule(rule)`.
+4. Deploy the token with this RuleEngine.
+5. `ruleEngine.bindToken(token)`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Admin
+    participant E as RuleEngine
+    participant R as RuleConditionalTransfer
+    participant T as CMTAT
+    A->>E: deploy RuleEngine(admin, 0)
+    A->>R: deploy RuleConditionalTransfer(admin, forwarder, ruleEngine, options)
+    Note over R: the RuleEngine is bound
+    A->>E: addRule(rule)
+    A->>T: deploy CMTAT(..., Engine(ruleEngine))
+    Note over E,T: every operation reverts, TokenBinding_UnauthorizedCaller
+    A->>E: bindToken(token)
+    A->>R: grantRole(RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE, operator)
+    A->>R: setAutomaticTransfer, if used, with the address of the token
+```
+
+**Then, in both cases**
+
+- Grant `RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE` to the account which answers the requests, if it is not the admin.
+- Decide how to mint: a mint needs an approval unless `authorizedMintWithoutApproval` is active. Otherwise, the operator approves each mint with `createTransferRequestWithApproval`, with the zero address as `from`.
+- If the automatic transfer is used, set it now with `setAutomaticTransfer`, because it needs the address of the token.
+
+**Checks**
+
+- `rule.isTransferExecutor(caller)` returns true, where `caller` is the RuleEngine in the first topology and the token in the second one.
+- Behind a RuleEngine, `ruleEngine.isTokenBound(token)` returns true.
+- `token.detectTransferRestriction(from, to, 1)` returns 46 for two addresses without request, and not 85.
+- Perform a first mint. The code 85 is only returned without any binding: with the wrong one, for example `bindToken` instead of `bindRuleEngine`, every operation reverts with `RuleConditionalTransfer_TransferExecutorUnauthorized`, but `canTransfer` can not detect it.
+
+### Removing the rule
+
+The rule has no pause and is not upgradeable. To stop it, remove it from the RuleEngine (`ruleEngine.removeRule`), or set another RuleEngine on the token. Deactivate the automatic transfer before. The requests stay in the storage of the rule.
+
+## Compatibility
+
+### CMTAT
+
+The rule is tested with CMTAT v3.3.0 and v3.0.0, in both topologies, and behaves the same way with both. The functions called by the token differ for a mint, a burn and a `batchTransfer`, without effect here because the rule ignores the spender:
+
+| **Operation of the CMTAT** | **`from`, `to`** | **Call with v3.3.0** | **Call with v3.0.0** | **Request needed** |
+| :--- | :--- | :--- | :--- | :--- |
+| `transfer` | holder, recipient | `transferred(from, to, value)` | same | Yes |
+| `transferFrom` | holder, recipient | `transferred(spender, from, to, value)` | same | Yes, the one of the holder |
+| `mint`, `batchMint`, `crosschainMint` | zero address, recipient | `transferred(minter, 0, to, value)` | `transferred(0, to, value)` | Yes, unless `authorizedMintWithoutApproval` |
+| `burn`, `batchBurn`, `burnFrom`, `crosschainBurn` | holder, zero address | `transferred(burner, from, 0, value)` | `transferred(from, 0, value)` | Yes, unless `authorizedBurnWithoutApproval` |
+| `batchTransfer` of a minter | minter, recipient | `transferred(minter, from, to, value)` | `transferred(from, to, value)` | Yes, one per recipient |
+| `forcedTransfer` | - | not called | not called | No, see [Forced transfer](#forced-transfer) |
+
+- No request is needed either for an amount of zero, or if both addresses are in the [conditional whitelist](#conditional-whitelist).
+- A cross-chain bridge which mints and burns needs an approval for each amount. Without the mint and burn options, the bridge is blocked.
+- The CMTAT calls the rule before it moves the tokens. Its own checks (pause, frozen address, active balance) are done first.
+- The rule works with the CMTAT versions which have a RuleEngine. The *Light* and *Allowlist* versions do not have one.
+
+### ERC-3643
+
+An ERC-3643 token must use a RuleEngine, not the rule directly. It calls `created` for a mint and `destroyed` for a burn, which the rule supports. It calls the rule after it has moved the tokens, instead of before: a refusal still reverts the whole transaction.
+
+Unlike the CMTAT, the ERC-3643 implementation (T-REX) notifies a `forcedTransfer`, which therefore also needs a request.
+
+**The rule has not been tested with a real ERC-3643 token**, only its functions `created` and `destroyed`.
+
+### Interfaces (ERC-165)
+
+| **Interface** | **ID** | **Used for** |
+| :--- | :--- | :--- |
+| `IRule` | `0xb1a69752` | Added to a RuleEngine, since v3.0.0-rc7 |
+| `IRule` before v3.0.0-rc7 | `0x2497d6cb` | Added to a RuleEngine v3.0.0-rc6 or older. Not tested with these versions |
+| `IRuleEngine` | `0x20c49ce7` | Set directly on a CMTAT |
+| `IERC1404Extend` | `0x78a8de7d` | Restriction codes and messages |
+| `IERC3643Compliance` | `0x3144991c` | Hooks and token binding |
+| `IERC7551Compliance` | `0x7157797f` | `canTransferFrom` |
+
+`RuleConditionalTransfer` also supports the interfaces of `AccessControl`, and `RuleConditionalTransferOwnable2Step` those of ERC-173 and `Ownable2Step`.
 
 ## Configuration
 
@@ -76,7 +247,7 @@ Each change emits an event.
 | :------------------- | :--------------------------------- | :----------------------------------------------------------- |
 | `AUTOMATIC_TRANSFER` |                                    | Manage automatic transfer                                    |
 |                      | `isActivate`                       | Activate automatic transfer                                  |
-|                      | cmtat                              | CMTAT token contract                                         |
+|                      | `cmtat`                            | CMTAT token contract                                         |
 | `ISSUANCE`           |                                    |                                                              |
 |                      | `authorizedMintWithoutApproval`    | Authorize mint without the need of approval                  |
 |                      | `authorizedBurnWithoutApproval`    | Authorize burn without the need of approval                  |
@@ -121,7 +292,7 @@ flowchart TD
 
 ### Conditional Whitelist
 
-There is the possibility to add a Rule whitelist. If `from`and `to` are in the whitelist, a CMTAT transfer will be authorized by the rule without an approved requestTransfer.
+There is the possibility to add a Rule whitelist. If `from` and `to` are in the whitelist, a CMTAT transfer will be authorized by the rule without an approved requestTransfer.
 
 The function to call is `setConditionalWhitelist`. The zero address removes the whitelist.
 
@@ -133,7 +304,7 @@ The function to call is `setConditionalWhitelist`. The zero address removes the 
 
 This option, if activated, will perform the transfer if the request is approved by the rule operator.
 
-To perform the transfer, the token holder has to `approve` the rule to spend tokens on his behalf (standard ERC-20 approval). If the allowance or the balance is not sufficient, the request will be approved, but without performing the transfer.
+To perform the transfer, the token holder has to `approve` the rule to spend tokens on their behalf (standard ERC-20 approval). If the allowance or the balance is not sufficient, the request will be approved, but without performing the transfer.
 
 - `cmtat` must be the token which uses this rule. Otherwise, the approval reverts with `RuleConditionalTransfer_ApprovalNotConsumed`.
 - If the token refuses the transfer for another reason (token paused, address frozen, balance partially frozen, other rule), the approval reverts, as well as the whole batch which contains it. The token holder chooses the recipient, and can therefore make a batch revert: simulate a batch before sending it, and remove the refused request.
@@ -168,13 +339,17 @@ sequenceDiagram
 
 ## Schema
 
+The graph and the inheritance are generated from the code with [Surya](https://github.com/Consensys/surya).
+
 ### Graph
 
-![surya_graph_Blacklist](../surya/surya_graph/surya_graph_RuleConditionalTransfer.sol.png)
+Calls between the functions of one source file. The logic of the rule is in two parent contracts, which have their own graph: [RuleConditionalTransferBase](../surya/surya_graph/surya_graph_RuleConditionalTransferBase.sol.png) (token holder, transfer hooks, bindings, views) and [RuleConditionalTransferOperator](../surya/surya_graph/surya_graph_RuleConditionalTransferOperator.sol.png) (operator, options).
+
+![surya_graph_RuleConditionalTransfer](../surya/surya_graph/surya_graph_RuleConditionalTransfer.sol.png)
 
 ### Inheritance
 
-![surya_inheritance_RuleWhitelistWrapper.sol](../surya/surya_inheritance/surya_inheritance_RuleConditionalTransfer.sol.png)
+![surya_inheritance_RuleConditionalTransfer](../surya/surya_inheritance/surya_inheritance_RuleConditionalTransfer.sol.png)
 
 ### Workflow
 
@@ -305,7 +480,7 @@ flowchart TD
 | `id`      | Each request has a unique identifier. Starts from zero       |
 | `from`    | Token holder                                                 |
 | `to`      | Token receiver                                               |
-| `valu`e   | `value` amount of tokens to transfer                         |
+| `value`   | `value` amount of tokens to transfer                         |
 | `askTime` | Date where the request has been created by the token holder  |
 | `maxTime` | date limit to perform the transfer after approval            |
 | `status`  | `request status`                                             |
@@ -365,6 +540,83 @@ The CMTAT does not call the rule for a `forcedTransfer`. An open request for the
 - `getRequestTrade(from, to, value)` returns one request.
 - `getRequestByStatus(status)` loops over all the requests. Since anyone can create a request, it can become too expensive for a node: use `getRequestByStatusInRange(status, start, end)`, where `end` is excluded, or the events.
 
+### Checking a transfer before sending it
+
+The views `detectTransferRestriction`, `detectTransferRestrictionFrom`, `canTransfer` and `canTransferFrom` give the answer of the rule for a transfer done now.
+
+- Call them on the token rather than on the rule, to include the checks of the token and of the other rules. A RuleEngine returns the first code different from zero, so the code depends on the order of the rules.
+- For a mint or a burn, call `canTransfer` or `canTransferFrom` on the token, with the zero address as `from` or `to`. `detectTransferRestriction` of the CMTAT is meant for transfers only.
+- The answer can change before the transaction is executed, for example if the time limit is reached.
+
+## Functions
+
+The functions of a RuleEngine or a token (`transferred`, `created`, `destroyed`) are not listed, since only the bound contracts can call them.
+
+### Token holder
+
+| **Function** | **Description** |
+| :--- | :--- |
+| `createTransferRequest(to, value)` | Create a request, or renew it. Use the zero address as `to` to request a burn |
+| `cancelTransferRequest(requestId)` | Cancel your own request, if it is `WAIT` or `APPROVED` |
+| `createTransferRequestBatch`, `cancelTransferRequestBatch` | Batch versions |
+
+### Rule operator
+
+| **Function** | **Description** |
+| :--- | :--- |
+| `approveTransferRequest(keyElement, partialValue, isApproved)` | Approve or refuse a request identified by `from`, `to` and `value` |
+| `approveTransferRequestWithId(requestId, isApproved)` | Approve or refuse a request identified by its id |
+| `createTransferRequestWithApproval(keyElement)` | Create a request already approved. The automatic transfer does not apply |
+| `resetRequestStatus(requestId)` | Set the status to `NONE` |
+| `approveTransferRequestBatch`, `approveTransferRequestBatchWithId`, `createTransferRequestWithApprovalBatch`, `resetRequestStatusBatch` | Batch versions |
+| `setIssuanceOptions`, `setTimeLimit`, `setAutomaticApproval`, `setAutomaticTransfer` | Change the [options](#optionsparameters) |
+| `setConditionalWhitelist(whitelist)` | Set or remove the [conditional whitelist](#conditional-whitelist) |
+
+### Compliance manager
+
+| **Function** | **Description** |
+| :--- | :--- |
+| `bindToken(token)`, `unbindToken(token)` | Manage the token which calls the rule directly |
+| `bindRuleEngine(ruleEngine)`, `unbindRuleEngine()` | Manage the RuleEngine which calls the rule |
+
+### Views
+
+| **Function** | **Description** |
+| :--- | :--- |
+| `getRequestTrade`, `getRequestByStatus`, `getRequestByStatusInRange` | See [Reading the requests](#reading-the-requests) |
+| `requestId()` | Number of requests created, which is also the next id |
+| `options()`, `whitelistConditionalTransfer()` | Current configuration |
+| `ruleEngine()`, `getTokenBound()`, `isTransferExecutor(caller)` | Current bindings |
+| `version()` | Version of the rule |
+
+### Events
+
+| **Event** | **Emitted when** |
+| :--- | :--- |
+| `transferWaiting` | A token holder creates or renews a request |
+| `transferApproved` | A request is approved by the operator. No event is emitted when the delay of the automatic approval is reached |
+| `transferDenied` | A request is refused, also with a partial approval |
+| `transferReset` | A request is cancelled by the token holder or reset by the operator |
+| `transferProcessed` | A transfer sets the request to `EXECUTED` |
+| `IssuanceOptionsUpdated`, `TimeLimitUpdated`, `AutomaticApprovalUpdated`, `AutomaticTransferUpdated`, `WhitelistConditionalTransfer` | The configuration changes |
+| `RuleEngineBound`, `RuleEngineUnbound`, `TokenBound`, `TokenUnbound` | A binding changes |
+
+The five events on requests have the same parameters: `key`, `from`, `to`, `value` and `id`.
+
+### Main errors
+
+| **Error** (prefix `RuleConditionalTransfer_`) | **Meaning** |
+| :--- | :--- |
+| `InvalidTransfer(rule, from, to, value, code)` | The transfer has no valid approved request |
+| `TransferExecutorUnauthorized(account)` | The caller is not bound to the rule: check the [bindings](#bindings) |
+| `Wrong_Status` | The request does not have the status required, for example it has already been answered |
+| `timeExceeded` | The time limit to approve the request has passed |
+| `AlreadyApprovedAutomatically` | The delay of the automatic approval has passed: the request can no longer be refused |
+| `TransferDenied` | The token holder asks again for a refused request. The operator must reset it first |
+| `ApprovalNotConsumed(token, from, to, value)` | Automatic transfer: the token did not call the rule |
+| `InvalidWhitelist(whitelist)` | The address is not a whitelist from CMTA/Rules |
+| `ZeroValueNotAllowed` | A request for an amount of zero is rejected |
+
 ## Restriction codes
 
 | **Code** | **Meaning** |
@@ -372,36 +624,48 @@ The CMTAT does not call the rule for a `forcedTransfer`. An open request for the
 | 46 | The request is not approved. Same code and same message as `RuleConditionalTransferLight` from CMTA/Rules |
 | 85 | The rule is not bound to a token or a RuleEngine |
 
+The codes of the other rules are in the [code list](../codelist.md).
+
 ## Access Control
 
 The default admin is the address put in argument(`admin`) inside the constructor. It is set in the constructor when the contract is deployed.
 
 | Name                                    | Description                                                  |
 | --------------------------------------- | ------------------------------------------------------------ |
-| DEFAULT_ADMIN_ROLE                      | Manage all the roles                                         |
+| DEFAULT_ADMIN_ROLE                      | Manage all the roles, and has all of them implicitly: `getRoleMember` does not list the admin for a role which was not granted explicitly |
 | RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE | Approve, deny and reset the requests, manage the options and the whitelist. Functions defined in the contract `RuleConditionalTransferOperator` |
 | COMPLIANCE_MANAGER_ROLE                 | Manage the bindings: `bindToken`, `unbindToken`, `bindRuleEngine`, `unbindRuleEngine` |
 
-The default admin has all the roles. With `RuleConditionalTransferOwnable2Step`, the owner can call all these functions.
+With `RuleConditionalTransferOwnable2Step`, the owner can call all these functions. The ownership moves in two steps: `transferOwnership`, then `acceptOwnership` by the new owner.
 
 No role allows an account to call `transferred`, `created` or `destroyed`: only the bound contracts can.
 
-### Graph
+### Trust model
 
-![surya_graph_Whitelist](../surya/surya_graph/surya_graph_RuleConditionalTransfer.sol.png)
+- **Rule operator**: decides which transfers are possible. This account can not move tokens, except with the automatic transfer, which only applies to a transfer requested by the token holder, within the allowance given to the rule.
+- **Compliance manager**: decides which contract can use the approvals. A wrong binding blocks the token.
+- **Manager of the conditional whitelist**: can remove the need of an approval between two addresses.
+- **RuleEngine, token and whitelist**: trusted contracts. If the whitelist reverts, the transfers revert too.
 
+During a transfer, the rule only updates its own storage and reads the whitelist with view calls. This is required by the CMTAT, because several of its versions have no reentrancy guard around this call.
 
+## Gasless support (ERC-2771)
+
+The token holder and the operator can use the rule without paying the gas, through the forwarder set in the constructor. It can not be changed: to replace it, deploy a new rule.
+
+- The forwarder is trusted: it can act for any address, including the admin and the operator. Use one which verifies the signatures, such as `ERC2771Forwarder` from OpenZeppelin, or the zero address if the feature is not needed.
+- The forwarder can not act as the token or the RuleEngine: the transfer hooks check `msg.sender` directly.
 
 ## Time Condition
 
-- Once a request is `Approved`, the token holder has a date limit (e.g. 7 days) to perform the transfer. After that, he has to begin the whole process again. This parameter can be changed by the rule operator.
+- Once a request is `Approved`, the token holder has a date limit (e.g. 7 days) to perform the transfer. After that, they have to begin the whole process again. This parameter can be changed by the rule operator.
 - Once a request is created `Wait`, the operator has a date limit (e.g. 7 days) to  approve the transfer. After that, the token holder has to begin the whole process again. This parameter can be changed by the rule operator.
 
-# FAQ
+## FAQ
 
 > With transferFrom, what is the corresponding workflow ?
 
-With `transferFrom`, the sender, which has the approval from the token holder, is not part of the Vinkulierung workflow. Thus, a valid request for “from, to, value” has to exist.
+With `transferFrom`, the spender, who has the allowance from the token holder, is not part of the Vinkulierung workflow. Thus, a valid request for “from, to, value” has to exist.
 
 There is no control performed on the sender of the `transferFrom` call
 
@@ -409,4 +673,27 @@ There is no control performed on the sender of the `transferFrom` call
 
 No, it is not possible since each request has a key under the form of 
 
-`hash(from, to, value`)
+`hash(from, to, value)`
+
+> Can an approval of 100 be used for a transfer of 60, or for two transfers of 50?
+
+No. The amount must be the same as in the request.
+
+> Who can request a mint?
+
+Only the rule operator, with `createTransferRequestWithApproval` and the zero address as `from`. A token holder can only create a request for their own tokens.
+
+> Why does each transfer revert although `canTransfer` returns true?
+
+The binding is probably wrong, see the [checks after the deployment](#deployment-steps).
+
+> Can several tokens use the same rule?
+
+No, see [Bindings](#bindings). Deploy one rule, and one RuleEngine, for each token.
+
+## References
+
+- [CMTA/CMTAT](https://github.com/CMTA/CMTAT/tree/v3.3.0): token, and its [integration of a RuleEngine](https://github.com/CMTA/CMTAT/blob/v3.3.0/doc/technical/ruleengine-integration.md)
+- [CMTA/RuleEngine](https://github.com/CMTA/RuleEngine/tree/v3.0.0-rc7), and its [guide with a CMTAT](https://github.com/CMTA/RuleEngine/blob/v3.0.0-rc7/doc/technical/RuleEngine-with-CMTAT.md)
+- [CMTA/Rules](https://github.com/CMTA/Rules/tree/v0.7.0), and its [comparison of the rules](https://github.com/CMTA/Rules/blob/v0.7.0/doc/technical/guides/RULE_SEMANTICS.md)
+- [Taurus - Token Transfer Management: How to Apply Restrictions with CMTAT and ERC-1404](https://www.taurushq.com/blog/token-transfer-management-how-to-apply-restrictions-with-cmtat-and-erc-1404/)

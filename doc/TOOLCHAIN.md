@@ -1,8 +1,26 @@
 # TOOLCHAIN
 
-[TOC]
+## Foundry
 
+The project is built and tested with [Foundry](https://getfoundry.sh/) v1.5.0, with forge-std v1.18.0.
 
+| **Command** | **Description** |
+| :---------- | :-------------- |
+| `forge build` | Compile the contracts |
+| `forge test` | Run the tests: both versions of the rule, behind a RuleEngine and directly on the token, with CMTAT v3.3.0 and v3.0.0 |
+| `forge coverage --no-match-coverage '(lib\|test)/'` | Code coverage |
+| `forge fmt` | Format the code |
+| `forge snapshot` | Gas snapshots |
+
+## Hardhat
+
+The contracts can also be compiled with Hardhat v2.30. It uses the same remappings, thanks to the plugin `hardhat-foundry`, which requires Foundry to be installed. The tests are written with Foundry, except a smoke test which deploys both contracts.
+
+```shell
+npm install
+npm run hardhat:compile
+npm run hardhat:test
+```
 
 ## Node.JS  package
 
@@ -37,7 +55,7 @@ Generate UML for smart contracts
 
 Program that extracts documentation for a Solidity project.
 
-**[Surya](https://github.com/ConsenSys/surya)**
+**[Surya](https://github.com/Consensys/surya)**
 
 Utility tool for smart contract systems.
 
@@ -86,7 +104,7 @@ Or only specified contracts
 npx sol2uml class -i -c src/RuleConditionalTransfer.sol
 ```
 
-The related component can be installed with `npm install` (see [package.json](./package.json)). 
+The related component can be installed with `npm install` (see [package.json](../package.json)). 
 
 ### [Surya](https://github.com/ConsenSys/surya)
 
@@ -103,6 +121,18 @@ npm run-script surya:graph
 ```bash
 npm run-script surya:report
 ```
+
+#### All the contracts
+
+The scripts in `doc/script` require [Graphviz](https://graphviz.org/) and write the files in the directory `docOut`. Run them from their directory:
+
+```bash
+./script_surya_graph.sh
+./script_surya_inheritance.sh
+./script_surya_report.sh
+```
+
+Then copy the files to update in [doc/surya](./surya).
 
 
 
@@ -135,4 +165,4 @@ npm run-script lint:sol:test
 npm run-script lint:sol:test:fix
 ```
 
-The related components can be installed with `npm install` (see [package.json](./package.json)). 
+The related components can be installed with `npm install` (see [package.json](../package.json)). 
