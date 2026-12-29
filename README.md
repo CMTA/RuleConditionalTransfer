@@ -6,7 +6,7 @@ It was designed for a restriction of Swiss law called *Vinkulierung*, and has si
 
 > **Note:** This project has not undergone an audit and is provided as-is without any warranties. It is an experimental rule, currently under development.
 
-**[Full documentation](./doc/technical/RuleConditionalTransfer.md)**: deployment, options, functions, access control and FAQ. This page is a summary.
+**[Full documentation](./doc/README.md)**: deployment, options, functions, access control and FAQ. This page is a summary.
 
 ## How it works
 
@@ -67,7 +67,7 @@ stateDiagram-v2
 | `ISSUANCE` | Mint and burn without approval |
 | Conditional whitelist | No approval between two whitelisted addresses |
 
-By default, a mint and a burn also need an approval. See [Configuration](./doc/technical/RuleConditionalTransfer.md#configuration).
+By default, a mint and a burn also need an approval. See [Configuration](./doc/README.md#configuration).
 
 ### Contracts
 
@@ -76,7 +76,7 @@ By default, a mint and a burn also need an approval. See [Configuration](./doc/t
 | `RuleConditionalTransfer` | Roles (OpenZeppelin `AccessControl`) |
 | `RuleConditionalTransferOwnable2Step` | One owner, transferred in two steps (OpenZeppelin `Ownable2Step`) |
 
-For a simpler rule without on-chain requests, time limits and options, see `RuleConditionalTransferLight` in [CMTA/Rules](https://github.com/CMTA/Rules), and the [comparison](./doc/technical/RuleConditionalTransfer.md#which-conditional-transfer-rule-to-use).
+For a simpler rule without on-chain requests, time limits and options, see `RuleConditionalTransferLight` in [CMTA/Rules](https://github.com/CMTA/Rules), and the [comparison](./doc/README.md#which-conditional-transfer-rule-to-use).
 
 ## Installation of the rule
 
@@ -97,7 +97,7 @@ flowchart LR
 | Behind a RuleEngine | `rule.bindRuleEngine(ruleEngine)` (or the constructor), `ruleEngine.addRule(rule)`, `ruleEngine.bindToken(token)`, `token.setRuleEngine(ruleEngine)` |
 | Directly on the token | `rule.bindToken(token)`, `token.setRuleEngine(rule)` |
 
-One rule serves only one token. Follow the [deployment steps](./doc/technical/RuleConditionalTransfer.md#deployment-steps), which also list the checks to do afterwards.
+One rule serves only one token. Follow the [deployment steps](./doc/README.md#deployment-steps), which also list the checks to do afterwards.
 
 ## Compatibility
 
@@ -105,7 +105,7 @@ One rule serves only one token. Follow the [deployment steps](./doc/technical/Ru
 | :--- | :--- | :--- | :--- | :--- |
 | **v0.2.0** (current) | [v3.3.0](https://github.com/CMTA/CMTAT/releases/tag/v3.3.0), also tested with [v3.0.0](https://github.com/CMTA/CMTAT/releases/tag/v3.0.0) | [v3.0.0-rc7](https://github.com/CMTA/RuleEngine/releases/tag/v3.0.0-rc7) | [v0.7.0](https://github.com/CMTA/Rules/releases/tag/v0.7.0) | [v5.7.0](https://github.com/OpenZeppelin/openzeppelin-contracts/releases/tag/v5.7.0) |
 
-It has not been tested with a real ERC-3643 token, see [ERC-3643](./doc/technical/RuleConditionalTransfer.md#erc-3643).
+It has not been tested with a real ERC-3643 token, see [ERC-3643](./doc/README.md#erc-3643).
 
 The contracts are compiled with Solidity 0.8.39 and the EVM version *osaka*. Check that the target chain supports it. Otherwise, change `evm_version` in `foundry.toml` and `evmVersion` in `hardhat.config.js`.
 
@@ -133,7 +133,7 @@ The other commands are in [TOOLCHAIN.md](./doc/TOOLCHAIN.md).
 
 | **Topic** | **Document** |
 | :-------- | :----------- |
-| Full reference | [RuleConditionalTransfer.md](./doc/technical/RuleConditionalTransfer.md) |
+| Full reference | [doc/README.md](./doc/README.md) |
 | Restriction codes | [codelist.md](./doc/codelist.md) |
 | Tools and commands | [TOOLCHAIN.md](./doc/TOOLCHAIN.md) |
 | Release history | [CHANGELOG.md](./CHANGELOG.md) |

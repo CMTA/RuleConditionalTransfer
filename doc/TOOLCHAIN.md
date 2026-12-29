@@ -136,6 +136,19 @@ Then copy the files to update in [doc/surya](./surya).
 
 
 
+### PDF specification
+
+The PDF is created from a copy of the Markdown, `README_UPDATE.md`, where the links to the files of the repository are replaced by absolute links to the release on GitHub. The images stay relative, so the copy is written next to the original file. It is ignored by git.
+
+Push the tag of the release first, otherwise the links do not work.
+
+| **Command** | **Source** | **Output** |
+| :---------- | :--------- | :--------- |
+| `./doc/script/convert_links_for_pdf.sh v0.2.0` | [doc/README.md](./README.md), full specification | `doc/README_UPDATE.md` |
+| `./doc/script/convert_links_for_pdf_root.sh v0.2.0` | [README.md](../README.md), summary | `README_UPDATE.md` |
+
+Then export `README_UPDATE.md` to PDF with a Markdown editor which renders the Mermaid diagrams, such as [Typora](https://typora.io/).
+
 ### [Slither](https://github.com/crytic/slither)
 
 >Slither is a Solidity static analysis framework written in Python3

@@ -1,6 +1,14 @@
 # Rule ConditionalTransfer
 
-This page is the full reference of the rule. The [README](../../README.md) is a summary.
+**RuleConditionalTransfer** is a transfer rule for the security tokens [CMTAT](https://github.com/CMTA/CMTAT). It requires that each transfer is approved by an operator before the token holder executes it. In Swiss law, it allows to implement a specific restriction called *Vinkulierung*.
+
+This document is the full reference. The [README](../README.md) at the root of the repository is a summary.
+
+**Version:** v0.2.0. See [Compatibility](#compatibility) for the versions of CMTAT and RuleEngine.
+
+> **Note:** This project has not undergone an audit and is provided as-is without any warranties. It is an experimental rule, currently under development.
+
+## Table of Contents
 
 <!-- toc -->
 
@@ -13,6 +21,7 @@ This page is the full reference of the rule. The [README](../../README.md) is a 
   - [Deployment steps](#deployment-steps)
   - [Removing the rule](#removing-the-rule)
 - [Compatibility](#compatibility)
+  - [Versions](#versions)
   - [CMTAT](#cmtat)
   - [ERC-3643](#erc-3643)
   - [Interfaces (ERC-165)](#interfaces-erc-165)
@@ -49,11 +58,12 @@ This page is the full reference of the rule. The [README](../../README.md) is a 
 - [Gasless support (ERC-2771)](#gasless-support-erc-2771)
 - [Time Condition](#time-condition)
 - [FAQ](#faq)
+- [Security](#security)
 - [References](#references)
+- [Development](#development)
+- [Intellectual property](#intellectual-property)
 
 <!-- /toc -->
-
-This rule requires that each transfer is approved by an operator before the token holder executes it. In Swiss law, it allows to implement a specific restriction called *Vinkulierung*.
 
 ## Introduction
 
@@ -193,6 +203,14 @@ sequenceDiagram
 The rule has no pause and is not upgradeable. To stop it, remove it from the RuleEngine (`ruleEngine.removeRule`), or set another RuleEngine on the token. Deactivate the automatic transfer before. The requests stay in the storage of the rule.
 
 ## Compatibility
+
+### Versions
+
+| **RuleConditionalTransfer** | **CMTAT** | **RuleEngine** | **Rules** | **OpenZeppelin** |
+| :--- | :--- | :--- | :--- | :--- |
+| **v0.2.0** (current) | [v3.3.0](https://github.com/CMTA/CMTAT/releases/tag/v3.3.0), also tested with [v3.0.0](https://github.com/CMTA/CMTAT/releases/tag/v3.0.0) | [v3.0.0-rc7](https://github.com/CMTA/RuleEngine/releases/tag/v3.0.0-rc7) | [v0.7.0](https://github.com/CMTA/Rules/releases/tag/v0.7.0) | [v5.7.0](https://github.com/OpenZeppelin/openzeppelin-contracts/releases/tag/v5.7.0) |
+
+The contracts are compiled with Solidity 0.8.39 and the EVM version *osaka*. Check that the target chain supports it. Otherwise, change `evm_version` in `foundry.toml` and `evmVersion` in `hardhat.config.js`.
 
 ### CMTAT
 
@@ -343,13 +361,21 @@ The graph and the inheritance are generated from the code with [Surya](https://g
 
 ### Graph
 
-Calls between the functions of one source file. The logic of the rule is in two parent contracts, which have their own graph: [RuleConditionalTransferBase](../surya/surya_graph/surya_graph_RuleConditionalTransferBase.sol.png) (token holder, transfer hooks, bindings, views) and [RuleConditionalTransferOperator](../surya/surya_graph/surya_graph_RuleConditionalTransferOperator.sol.png) (operator, options).
+Calls between the functions of `RuleConditionalTransfer` and of its two parent contracts, which contain the logic of the rule:
 
-![surya_graph_RuleConditionalTransfer](../surya/surya_graph/surya_graph_RuleConditionalTransfer.sol.png)
+![surya_graph_RuleConditionalTransfer](./surya/surya_graph/surya_graph_RuleConditionalTransfer.sol.png)
+
+Detail of `RuleConditionalTransferBase`: token holder, transfer hooks, bindings and views
+
+![surya_graph_RuleConditionalTransferBase](./surya/surya_graph/surya_graph_RuleConditionalTransferBase.sol.png)
+
+Detail of `RuleConditionalTransferOperator`: rule operator and options
+
+![surya_graph_RuleConditionalTransferOperator](./surya/surya_graph/surya_graph_RuleConditionalTransferOperator.sol.png)
 
 ### Inheritance
 
-![surya_inheritance_RuleConditionalTransfer](../surya/surya_inheritance/surya_inheritance_RuleConditionalTransfer.sol.png)
+![surya_inheritance_RuleConditionalTransfer](./surya/surya_inheritance/surya_inheritance_RuleConditionalTransfer.sol.png)
 
 ### Workflow
 
@@ -624,7 +650,7 @@ The five events on requests have the same parameters: `key`, `from`, `to`, `valu
 | 46 | The request is not approved. Same code and same message as `RuleConditionalTransferLight` from CMTA/Rules |
 | 85 | The rule is not bound to a token or a RuleEngine |
 
-The codes of the other rules are in the [code list](../codelist.md).
+The codes of the other rules are in the [code list](./codelist.md).
 
 ## Access Control
 
@@ -691,9 +717,32 @@ The binding is probably wrong, see the [checks after the deployment](#deployment
 
 No, see [Bindings](#bindings). Deploy one rule, and one RuleEngine, for each token.
 
+## Security
+
+> **Note:** This project has not undergone an audit and is provided as-is without any warranties.
+
+The static analysis of v0.2.0 gives no result which requires a change:
+
+| **Tool** | **Results** |
+| :------- | :---------- |
+| [Slither](https://github.com/crytic/slither) 0.11.6 | 17 results, false positives or by design |
+| [Aderyn](https://github.com/Cyfrin/aderyn) | 2 High, both false positives, and 7 Low |
+
+The [Slither report](./security/audits/tools/slither-report.md) in this repository is older: it concerns the code before v0.2.0.
+
+To report a vulnerability, follow the [security policy of the CMTAT](https://github.com/CMTA/CMTAT/blob/master/SECURITY.md).
+
 ## References
 
 - [CMTA/CMTAT](https://github.com/CMTA/CMTAT/tree/v3.3.0): token, and its [integration of a RuleEngine](https://github.com/CMTA/CMTAT/blob/v3.3.0/doc/technical/ruleengine-integration.md)
 - [CMTA/RuleEngine](https://github.com/CMTA/RuleEngine/tree/v3.0.0-rc7), and its [guide with a CMTAT](https://github.com/CMTA/RuleEngine/blob/v3.0.0-rc7/doc/technical/RuleEngine-with-CMTAT.md)
 - [CMTA/Rules](https://github.com/CMTA/Rules/tree/v0.7.0), and its [comparison of the rules](https://github.com/CMTA/Rules/blob/v0.7.0/doc/technical/guides/RULE_SEMANTICS.md)
 - [Taurus - Token Transfer Management: How to Apply Restrictions with CMTAT and ERC-1404](https://www.taurushq.com/blog/token-transfer-management-how-to-apply-restrictions-with-cmtat-and-erc-1404/)
+
+## Development
+
+Parts of this project were written with the help of AI coding assistants, principally **Claude Code** (Anthropic).
+
+## Intellectual property
+
+The code is released under the [Mozilla Public License 2.0](../LICENSE.md).

@@ -16,6 +16,7 @@ Please follow [https://changelog.md/](https://changelog.md/) conventions.
   - Perform an audit with several audit tools (Mythril and Slither), update the report in the corresponding directory [./doc/security/audits/tools](./doc/security/audits/tools)
   - Update surya doc by running the 3 scripts in [./doc/script](./doc/script)
   - Update changelog
+- After the tag is pushed, create the PDF specification, see [TOOLCHAIN.md](./doc/TOOLCHAIN.md#pdf-specification)
 
 ## v0.2.0
 
@@ -62,8 +63,9 @@ Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1
 ### Documentation
 
 - The schemas of the rule are now Mermaid diagrams, updated for v0.2.0, instead of images (except the Surya schemas). New diagrams: topologies, answer of the operator, check during a transfer
-- The README is a summary. The full reference is `doc/technical/RuleConditionalTransfer.md`, with new sections: deployment steps, compatibility with CMTAT and ERC-3643, functions, events and errors, trust model, gasless support, comparison with `RuleConditionalTransferLight`
+- The README is a summary. The full reference is `doc/README.md` (before: `doc/technical/RuleConditionalTransfer.md`), with new sections: deployment steps, compatibility with CMTAT and ERC-3643, functions, events and errors, trust model, gasless support, comparison with `RuleConditionalTransferLight`
 - The code list is aligned with CMTA/Rules v0.7.0
+- `doc/script/convert_links_for_pdf.sh` and `convert_links_for_pdf_root.sh` prepare `doc/README.md` and `README.md` to create a PDF specification
 
 ## v0.1.0
 
