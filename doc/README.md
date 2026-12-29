@@ -92,13 +92,15 @@ Why use a dedicated rule instead of implementing the restriction directly in the
 | Approval by the operator | One per `from`, `to` and `value` at a time | Counter: the same transfer can be approved several times |
 | Time limits (approval, transfer) | Yes | No |
 | Automatic approval after a delay | Yes | No |
-| Transfer performed with the approval | Option `AUTOMATIC_TRANSFER` | Function `approveAndTransferIfAllowed` |
+| Transfer performed with the approval | Option `AUTOMATIC_TRANSFER`, after a request of the token holder | Function `approveAndTransferIfAllowed`, without a request |
 | Transfers without approval between whitelisted addresses | Yes | No |
 | Mint and burn | Need an approval, unless the options authorize them | Never need an approval |
 | Transfer of zero token | Always authorized | Needs an approval (v0.7.0) |
 | Gasless (ERC-2771) | Yes | No |
 
 Both rules return the code 46 with the same message.
+
+More details, including the multi-token version of the light rule, the equivalent functions and the gas cost: [comparison with RuleConditionalTransferLight](./comparison-RuleConditionalTransferLight.md).
 
 ### Swiss Law requirement
 

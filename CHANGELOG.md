@@ -64,6 +64,7 @@ Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1
 
 - The schemas of the rule are now Mermaid diagrams, updated for v0.2.0, instead of images (except the Surya schemas). New diagrams: topologies, answer of the operator, check during a transfer
 - The README is a summary. The full reference is `doc/README.md` (before: `doc/technical/RuleConditionalTransfer.md`), with new sections: deployment steps, compatibility with CMTAT and ERC-3643, functions, events and errors, trust model, gasless support, comparison with `RuleConditionalTransferLight`
+- `doc/comparison-RuleConditionalTransferLight.md` compares the rule with the light rules of CMTA/Rules v0.7.0
 - The code list is aligned with CMTA/Rules v0.7.0
 - `doc/script/convert_links_for_pdf.sh` and `convert_links_for_pdf_root.sh` prepare `doc/README.md` and `README.md` to create a PDF specification
 - New Slither and Aderyn reports with an assessment of each finding, new coverage report and Surya files. The Surya files of contracts which are not in this repository are removed

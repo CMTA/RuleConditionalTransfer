@@ -76,7 +76,7 @@ By default, a mint and a burn also need an approval. See [Configuration](./doc/R
 | `RuleConditionalTransfer` | Roles (OpenZeppelin `AccessControl`) |
 | `RuleConditionalTransferOwnable2Step` | One owner, transferred in two steps (OpenZeppelin `Ownable2Step`) |
 
-For a simpler rule without on-chain requests, time limits and options, see `RuleConditionalTransferLight` in [CMTA/Rules](https://github.com/CMTA/Rules), and the [comparison](./doc/README.md#which-conditional-transfer-rule-to-use).
+For a simpler rule without on-chain requests, time limits and options, see `RuleConditionalTransferLight` in [CMTA/Rules](https://github.com/CMTA/Rules), and the [comparison](./doc/comparison-RuleConditionalTransferLight.md).
 
 ## Installation of the rule
 
