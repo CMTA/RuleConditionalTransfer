@@ -81,12 +81,16 @@ abstract contract RuleConditionalTransferStorageTypes is
         uint256 value;
     }
 
+    /**
+     * @dev `askTime`, `maxTime` and `status` share one storage slot, which is written by each change of status.
+     * A `maxTime` of type(uint64).max means no limit.
+     */
     struct TransferRequest {
         bytes32 key;
         uint256 id;
         TransferRequestKeyElement keyElement;
-        uint256 askTime;
-        uint256 maxTime;
+        uint64 askTime;
+        uint64 maxTime;
         STATUS status;
     }
 

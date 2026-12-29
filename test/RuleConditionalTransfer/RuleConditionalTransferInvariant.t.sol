@@ -48,7 +48,9 @@ contract Handler is Test, HelperContract {
 
     function _track(bytes32 key) internal {
         for (uint256 i = 0; i < keys.length; ++i) {
-            if (keys[i] == key) return;
+            if (keys[i] == key) {
+                return;
+            }
         }
         keys.push(key);
     }
@@ -67,19 +69,29 @@ contract Handler is Test, HelperContract {
     }
 
     function decide(uint256 seed, bool approved) external {
-        if (keys.length == 0) return;
+        if (keys.length == 0) {
+            return;
+        }
         (TransferRequest memory r, bytes32 key) = _pickExisting(seed);
         Model storage m = model[key];
         bool late = approved && block.timestamp > m.askTime + 7 days;
         bool tooLate = !approved && block.timestamp >= m.askTime + AUTO_DELAY;
-        if (m.status != STATUS.WAIT) vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
-        else if (late) vm.expectRevert(RuleConditionalTransfer_timeExceeded.selector);
-        else if (tooLate) vm.expectRevert(RuleConditionalTransfer_AlreadyApprovedAutomatically.selector);
+        if (m.status != STATUS.WAIT) {
+            vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
+        } else if (late) {
+            vm.expectRevert(RuleConditionalTransfer_timeExceeded.selector);
+        } else if (tooLate) {
+            vm.expectRevert(RuleConditionalTransfer_AlreadyApprovedAutomatically.selector);
+        }
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.approveTransferRequestWithId(r.id, approved);
-        if (m.status != STATUS.WAIT || late || tooLate) return;
+        if (m.status != STATUS.WAIT || late || tooLate) {
+            return;
+        }
         m.status = approved ? STATUS.APPROVED : STATUS.DENIED;
-        if (approved) m.deadline = block.timestamp + 30 days;
+        if (approved) {
+            m.deadline = block.timestamp + 30 days;
+        }
     }
 
     function directApproval(uint256 seed) external {
@@ -89,24 +101,32 @@ contract Handler is Test, HelperContract {
         Model storage m = model[key];
         // No deadline if the request was already approved automatically
         bool automatic = m.status == STATUS.WAIT && block.timestamp >= m.askTime + AUTO_DELAY;
-        m.deadline = automatic ? type(uint256).max : block.timestamp + 30 days;
+        m.deadline = automatic ? type(uint64).max : block.timestamp + 30 days;
         m.status = STATUS.APPROVED;
         _track(key);
     }
 
     function cancel(uint256 seed) external {
-        if (keys.length == 0) return;
+        if (keys.length == 0) {
+            return;
+        }
         (TransferRequest memory r, bytes32 key) = _pickExisting(seed);
         STATUS status = model[key].status;
         bool allowed = status == STATUS.WAIT || status == STATUS.APPROVED;
-        if (!allowed) vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
+        if (!allowed) {
+            vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
+        }
         vm.prank(r.keyElement.from);
         ruleConditionalTransfer.cancelTransferRequest(r.id);
-        if (allowed) model[key].status = STATUS.NONE;
+        if (allowed) {
+            model[key].status = STATUS.NONE;
+        }
     }
 
     function reset(uint256 seed) external {
-        if (keys.length == 0) return;
+        if (keys.length == 0) {
+            return;
+        }
         (TransferRequest memory r, bytes32 key) = _pickExisting(seed);
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.resetRequestStatus(r.id);
@@ -127,13 +147,21 @@ contract Handler is Test, HelperContract {
 
     /// @dev Goes to the limits of an existing request, or one second before or after
     function warpToLimit(uint256 seed, uint256 offset) external {
-        if (keys.length == 0) return;
+        if (keys.length == 0) {
+            return;
+        }
         Model storage m = model[keys[seed % keys.length]];
         uint256 limit = m.askTime + ((seed >> 128) % 2 == 0 ? 7 days : AUTO_DELAY);
-        if (m.status == STATUS.APPROVED) limit = m.deadline;
-        if (limit == type(uint256).max) return;
+        if (m.status == STATUS.APPROVED) {
+            limit = m.deadline;
+        }
+        if (limit == type(uint64).max) {
+            return;
+        }
         limit = limit + (offset % 3) - 1;
-        if (limit > block.timestamp) vm.warp(limit);
+        if (limit > block.timestamp) {
+            vm.warp(limit);
+        }
     }
 
     function transfer(uint256 seed, bool existing) external {
@@ -154,7 +182,9 @@ contract Handler is Test, HelperContract {
             balances[from] -= value;
             balances[to] += value;
             // An open request is closed, and does not allow another transfer
-            if (m.status == STATUS.WAIT || m.status == STATUS.APPROVED) m.status = STATUS.EXECUTED;
+            if (m.status == STATUS.WAIT || m.status == STATUS.APPROVED) {
+                m.status = STATUS.EXECUTED;
+            }
             return;
         }
         if (!approved && !automatic) {
@@ -171,7 +201,9 @@ contract Handler is Test, HelperContract {
         }
         vm.prank(from);
         CMTAT_CONTRACT.transfer(to, value);
-        if (!approved && !automatic) return;
+        if (!approved && !automatic) {
+            return;
+        }
         balances[from] -= value;
         balances[to] += value;
         m.status = STATUS.EXECUTED;
@@ -201,9 +233,15 @@ contract Handler is Test, HelperContract {
             assertEq(storedId, id);
             assertEq(keccak256(abi.encode(e.from, e.to, e.value)), key);
             assertEq(uint256(status), uint256(model[key].status), "status");
-            if (status == STATUS.WAIT) assertEq(askTime, model[key].askTime, "ask time");
-            if (status == STATUS.APPROVED) assertEq(maxTime, model[key].deadline, "deadline");
-            if (status == STATUS.EXECUTED) assertEq(askTime + maxTime, 0, "times cleared");
+            if (status == STATUS.WAIT) {
+                assertEq(askTime, model[key].askTime, "ask time");
+            }
+            if (status == STATUS.APPROVED) {
+                assertEq(maxTime, model[key].deadline, "deadline");
+            }
+            if (status == STATUS.EXECUTED) {
+                assertEq(askTime + maxTime, 0, "times cleared");
+            }
         }
     }
 }

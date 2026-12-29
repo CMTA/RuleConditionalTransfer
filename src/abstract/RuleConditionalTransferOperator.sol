@@ -137,21 +137,19 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferStor
      * @notice approve a transferRequest by using its id
      */
     function approveTransferRequestWithId(uint256 requestId_, bool isApproved) public virtual onlyRuleOperator {
-        _checkRequestId(requestId_);
-        _approveRequest(IdToKey[requestId_], isApproved);
+        _approveTransferRequestWithId(requestId_, isApproved);
     }
 
     /**
      * @notice reset to None the status of a request
      */
     function resetRequestStatus(uint256 requestId_) public virtual onlyRuleOperator {
-        _checkRequestId(requestId_);
-        _resetRequestStatus(IdToKey[requestId_]);
+        _resetRequestStatusWithId(requestId_);
     }
 
     /* ============ Batch function ============ */
     /**
-     * @notice Batch version of {approveTransferRequestWithId}
+     * @notice Batch version of {approveTransferRequestWithId}. Override {_approveTransferRequestWithId} to change both
      */
     function approveTransferRequestBatchWithId(uint256[] calldata requestIds, bool[] calldata isApproved)
         public
@@ -161,7 +159,7 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferStor
         require(requestIds.length != 0, RuleConditionalTransfer_EmptyArray());
         require(requestIds.length == isApproved.length, RuleConditionalTransfer_InvalidLengthArray());
         for (uint256 i = 0; i < requestIds.length; ++i) {
-            approveTransferRequestWithId(requestIds[i], isApproved[i]);
+            _approveTransferRequestWithId(requestIds[i], isApproved[i]);
         }
     }
 
@@ -198,18 +196,28 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferStor
     }
 
     /**
-     * @notice Batch version of {resetRequestStatus}
+     * @notice Batch version of {resetRequestStatus}. Override {_resetRequestStatusWithId} to change both
      */
     function resetRequestStatusBatch(uint256[] calldata requestIds) public virtual onlyRuleOperator {
         require(requestIds.length != 0, RuleConditionalTransfer_EmptyArray());
         for (uint256 i = 0; i < requestIds.length; ++i) {
-            resetRequestStatus(requestIds[i]);
+            _resetRequestStatusWithId(requestIds[i]);
         }
     }
 
     /*//////////////////////////////////////////////////////////////
                             INTERNAL FUNCTIONS
     //////////////////////////////////////////////////////////////*/
+
+    function _approveTransferRequestWithId(uint256 requestId_, bool isApproved) internal virtual {
+        _checkRequestId(requestId_);
+        _approveRequest(IdToKey[requestId_], isApproved);
+    }
+
+    function _resetRequestStatusWithId(uint256 requestId_) internal virtual {
+        _checkRequestId(requestId_);
+        _resetRequestStatus(IdToKey[requestId_]);
+    }
 
     function _approveTransferRequestKeyElement(
         TransferRequestKeyElement calldata keyElement,
@@ -260,10 +268,12 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferStor
      * @dev A request already approved automatically has no deadline: an explicit approval does not add one.
      */
     function _setApproved(TransferRequest storage request) internal virtual {
-        // Saturates: a limit of type(uint256).max means no limit
+        // Saturates: type(uint64).max means no limit
         request.maxTime = _isAutomaticallyApproved(request)
-            ? type(uint256).max
-            : Math.saturatingAdd(block.timestamp, options.timeLimit.timeLimitToTransfer);
+            ? type(uint64).max
+            : uint64(
+                Math.min(Math.saturatingAdd(block.timestamp, options.timeLimit.timeLimitToTransfer), type(uint64).max)
+            );
         request.status = STATUS.APPROVED;
         emit transferApproved(
             request.key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id

@@ -91,7 +91,7 @@ abstract contract RuleConditionalTransferBase is
         bytes32 key = _registerRequest(TransferRequestKeyElement({from: from, to: to, value: value}));
         TransferRequest storage request = transferRequests[key];
         require(request.status != STATUS.DENIED, RuleConditionalTransfer_TransferDenied());
-        request.askTime = block.timestamp;
+        request.askTime = uint64(block.timestamp);
         request.maxTime = 0;
         request.status = STATUS.WAIT;
         emit transferWaiting(key, from, to, value, request.id);

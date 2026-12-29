@@ -110,15 +110,15 @@ contract RuleConditionalTransferAccessControl is Test, HelperContract {
     }
 
     function testCannotAttackerResetBatch() public {
-        uint256[] memory ids = new uint256[](0);
-        bool[] memory boolIsApproved = new bool[](0);
+        _createTransferRequest();
+        uint256[] memory ids = new uint256[](1);
         vm.expectRevert(
             abi.encodeWithSelector(
                 AccessControlUnauthorizedAccount.selector, ATTACKER, RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE
             )
         );
         vm.prank(ATTACKER);
-        ruleConditionalTransfer.approveTransferRequestBatchWithId(ids, boolIsApproved);
+        ruleConditionalTransfer.resetRequestStatusBatch(ids);
     }
 
     function testCannotAttackerCreateTransferRequestWithApprovalBatch() public {

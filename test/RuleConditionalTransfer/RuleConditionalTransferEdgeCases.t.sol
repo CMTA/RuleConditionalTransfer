@@ -10,6 +10,9 @@ import {
     IERC7943FungibleEnforcementEventAndError,
     IERC7943FungibleSendReceiveError
 } from "CMTAT/interfaces/tokenization/draft-IERC7943.sol";
+import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
+import {IAddressListPolarity} from "Rules/rules/interfaces/IAddressList.sol";
+import {AddressListInterfaceId} from "Rules/rules/interfaces/library/AddressListInterfaceId.sol";
 import {RuleBlacklist} from "Rules/rules/validation/deployment/RuleBlacklist.sol";
 import {
     RuleBlacklistInvariantStorage
@@ -19,6 +22,70 @@ import "../HelperContract.sol";
 contract PlainERC20 is ERC20("Plain", "PLN") {
     function mint(address to, uint256 value) external {
         _mint(to, value);
+    }
+}
+
+/// @dev Token bound directly to a rule, which calls its sender once the rule has consumed the approval
+contract TokenWithSenderHook is ERC20("Hook", "HOOK") {
+    IRuleEngine public rule;
+
+    constructor(IRuleEngine rule_, address holder) {
+        _mint(holder, 100);
+        rule = rule_;
+    }
+
+    function _update(address from, address to, uint256 value) internal override {
+        if (address(rule) != address(0)) {
+            rule.transferred(from, to, value);
+        }
+        super._update(from, to, value);
+        if (from.code.length != 0) {
+            ReentrantHolder(from).onSent();
+        }
+    }
+}
+
+/// @dev Token holder which asks for the same transfer again while the first one is executed
+contract ReentrantHolder {
+    RuleConditionalTransfer private immutable RULE;
+    address private immutable RECIPIENT;
+    uint256 private immutable VALUE;
+
+    constructor(RuleConditionalTransfer rule, address recipient, uint256 value) {
+        RULE = rule;
+        RECIPIENT = recipient;
+        VALUE = value;
+    }
+
+    function start(ERC20 token) external {
+        token.approve(address(RULE), type(uint256).max);
+        RULE.createTransferRequest(RECIPIENT, VALUE);
+    }
+
+    function onSent() external {
+        RULE.createTransferRequest(RECIPIENT, VALUE);
+    }
+}
+
+/// @dev Declares the polarity of a list, but not the list
+contract PolarityOnly is IAddressListPolarity, IERC165 {
+    function isAllowList() external pure returns (bool) {
+        return true;
+    }
+
+    function supportsInterface(bytes4 id) external pure returns (bool) {
+        return id == type(IERC165).interfaceId || id == AddressListInterfaceId.IADDRESS_LIST_POLARITY_INTERFACE_ID;
+    }
+}
+
+/// @dev Declares a list, but not its polarity, although the function exists
+contract ListWithoutPolarity is IAddressListPolarity, IERC165 {
+    function isAllowList() external pure returns (bool) {
+        return true;
+    }
+
+    function supportsInterface(bytes4 id) external pure returns (bool) {
+        return id == type(IERC165).interfaceId || id == AddressListInterfaceId.IADDRESS_LIST_INTERFACE_ID;
     }
 }
 
@@ -216,6 +283,36 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         _decide(VALUE, 0, false);
     }
 
+    function testCannotDecideTheSameRequestTwiceInABatch() public {
+        _request(VALUE);
+        uint256[] memory ids = new uint256[](2);
+        bool[] memory approved = new bool[](2);
+        // Approved, then refused
+        approved[0] = true;
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
+        ruleConditionalTransfer.approveTransferRequestBatchWithId(ids, approved);
+        _assertStatus(VALUE, STATUS.WAIT);
+    }
+
+    function testReentrantHolderCannotKeepARequestOpenDuringAnAutomaticTransfer() public {
+        RuleConditionalTransfer rule =
+            new RuleConditionalTransfer(address(this), ZERO_ADDRESS, IRuleEngine(ZERO_ADDRESS), _defaultOptions());
+        ReentrantHolder holder = new ReentrantHolder(rule, ADDRESS2, VALUE);
+        TokenWithSenderHook token = new TokenWithSenderHook(rule, address(holder));
+        rule.bindToken(address(token));
+        rule.setAutomaticTransfer(AUTOMATIC_TRANSFER(true, token));
+        holder.start(token);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                RuleConditionalTransfer_ApprovalNotConsumed.selector, address(token), address(holder), ADDRESS2, VALUE
+            )
+        );
+        rule.approveTransferRequestWithId(0, true);
+        assertEq(token.balanceOf(ADDRESS2), 0);
+    }
+
     function testOperatorCanRevokeAnApprovalWithReset() public {
         _request(VALUE);
         _decide(VALUE, 0, true);
@@ -347,10 +444,65 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         _request(VALUE);
         vm.warp(START + 10_000 days);
         _decide(VALUE, 0, true);
-        assertEq(_get(VALUE).maxTime, type(uint256).max);
+        assertEq(_get(VALUE).maxTime, type(uint64).max);
         vm.warp(START + 20_000 days);
         _transfer(VALUE);
         _assertStatus(VALUE, STATUS.EXECUTED);
+    }
+
+    function testDeadlineIsCappedToUint64() public {
+        uint256 max = type(uint64).max;
+        uint256[4] memory limits = [max - START - 1, max - START, max - START + 1, max + 1];
+        uint256[4] memory deadlines = [max - 1, max, max, max];
+        for (uint256 i = 0; i < limits.length; ++i) {
+            _setTimeLimit(7 days, limits[i]);
+            _request(i + 1);
+            _decide(i + 1, 0, true);
+            assertEq(_get(i + 1).maxTime, deadlines[i]);
+            assertTrue(ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, i + 1));
+        }
+    }
+
+    /// @dev Reduced to uint64, this limit would be zero: the approval would be refused after one second
+    function testTimeLimitToApproveAboveUint64() public {
+        _setTimeLimit(uint256(type(uint64).max) + 1, 30 days);
+        _request(VALUE);
+        vm.warp(START + 3650 days);
+        _decide(VALUE, 0, true);
+        _assertStatus(VALUE, STATUS.APPROVED);
+    }
+
+    /// @dev Reduced to uint64, this delay would be zero: each request would be approved immediately
+    function testAutomaticApprovalDelayAboveUint64() public {
+        _setAutomaticApproval(true, uint256(type(uint64).max) + 1);
+        _request(VALUE);
+        assertFalse(ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, VALUE));
+        vm.warp(START + 3650 days);
+        assertFalse(ruleConditionalTransfer.canTransfer(ADDRESS1, ADDRESS2, VALUE));
+    }
+
+    /// @dev The dates are stored as uint64, but are encoded as uint256 for the callers
+    function testRequestIsReturnedWithTheSameEncodingAsUint256() public {
+        _request(VALUE);
+        _decide(VALUE, 0, true);
+        (bool ok, bytes memory ret) = address(ruleConditionalTransfer)
+            .staticcall(abi.encodeCall(ruleConditionalTransfer.getRequestTrade, (ADDRESS1, ADDRESS2, VALUE)));
+        assertTrue(ok);
+        bytes32 key = keccak256(abi.encode(ADDRESS1, ADDRESS2, VALUE));
+        assertEq(ret, abi.encode(key, 0, ADDRESS1, ADDRESS2, VALUE, START, START + 30 days, uint256(STATUS.APPROVED)));
+    }
+
+    /// @dev The slot 6 of a request contains its two dates and its status
+    function testDatesAndStatusShareOneSlot() public {
+        _request(VALUE);
+        vm.record();
+        _decide(VALUE, 0, true);
+        (, bytes32[] memory writes) = vm.accesses(address(ruleConditionalTransfer));
+        for (uint256 i = 0; i < writes.length; ++i) {
+            assertEq(writes[i], writes[0]);
+        }
+        uint256 slot = uint256(vm.load(address(ruleConditionalTransfer), writes[0]));
+        assertEq(slot, START | (START + 30 days) << 64 | uint256(STATUS.APPROVED) << 128);
     }
 
     function testZeroTimeLimitsAllowTheSameBlockOnly() public {
@@ -454,7 +606,7 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         assertEq(_get(1).maxTime, START + 90 days - 1);
         vm.warp(START + 90 days);
         _decide(2, 0, true);
-        assertEq(_get(2).maxTime, type(uint256).max);
+        assertEq(_get(2).maxTime, type(uint64).max);
         vm.warp(START + 10_000 days);
         _transfer(2);
         _expectNotApproved(ADDRESS1, ADDRESS2, 1);
@@ -467,7 +619,7 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         vm.warp(START + 90 days);
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.createTransferRequestWithApproval(_key(VALUE));
-        assertEq(_get(VALUE).maxTime, type(uint256).max);
+        assertEq(_get(VALUE).maxTime, type(uint64).max);
         // Without request waiting, the usual deadline applies
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.createTransferRequestWithApproval(_key(1));
@@ -810,7 +962,13 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
     function testCannotSetAnInvalidWhitelist() public {
         // A deny-list would exempt the blacklisted addresses
         address blacklist = address(new RuleBlacklist(DEFAULT_ADMIN_ADDRESS, ZERO_ADDRESS));
-        address[3] memory invalid = [blacklist, address(CMTAT_CONTRACT), ATTACKER];
+        address[5] memory invalid = [
+            blacklist,
+            address(CMTAT_CONTRACT),
+            ATTACKER,
+            address(new PolarityOnly()),
+            address(new ListWithoutPolarity())
+        ];
         for (uint256 i = 0; i < invalid.length; ++i) {
             vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
             vm.expectRevert(abi.encodeWithSelector(RuleConditionalTransfer_InvalidWhitelist.selector, invalid[i]));
@@ -888,13 +1046,17 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         bool autoApproval
     ) public {
         vm.assume(from != ZERO_ADDRESS);
-        if (autoApproval) _setAutomaticApproval(true, autoDelay);
+        if (autoApproval) {
+            _setAutomaticApproval(true, autoDelay);
+        }
         action = uint8(bound(action, 0, 4));
         if (value != 0 && action > 0) {
             vm.prank(from);
             ruleConditionalTransfer.createTransferRequest(to, value);
             vm.startPrank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
-            if (action == 2) ruleConditionalTransfer.approveTransferRequestWithId(0, true);
+            if (action == 2) {
+                ruleConditionalTransfer.approveTransferRequestWithId(0, true);
+            }
             if (action == 3) {
                 // Without delay, the request is already approved: it can not be refused and stays WAIT
                 bool alreadyApproved = autoApproval && autoDelay == 0;
@@ -902,9 +1064,13 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
                     vm.expectRevert(RuleConditionalTransfer_AlreadyApprovedAutomatically.selector);
                 }
                 ruleConditionalTransfer.approveTransferRequestWithId(0, false);
-                if (alreadyApproved) action = 1;
+                if (alreadyApproved) {
+                    action = 1;
+                }
             }
-            if (action == 4) ruleConditionalTransfer.resetRequestStatus(0);
+            if (action == 4) {
+                ruleConditionalTransfer.resetRequestStatus(0);
+            }
             vm.stopPrank();
         }
         vm.warp(START + elapsed);
@@ -916,7 +1082,9 @@ contract RuleConditionalTransferEdgeCasesTest is Test, HelperContract {
         assertEq(ruleConditionalTransfer.canTransferFrom(ADDRESS3, from, to, value), expected);
         assertEq(ruleConditionalTransfer.detectTransferRestriction(from, to, value), expected ? 0 : 46);
 
-        if (!expected) _expectNotApproved(from, to, value);
+        if (!expected) {
+            _expectNotApproved(from, to, value);
+        }
         vm.prank(address(ruleEngineMock));
         ruleConditionalTransfer.transferred(from, to, value);
         if (expected && value != 0) {

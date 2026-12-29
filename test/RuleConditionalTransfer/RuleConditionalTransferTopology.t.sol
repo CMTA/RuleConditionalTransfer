@@ -217,8 +217,11 @@ abstract contract TopologyTest is Test, HelperContract {
     function testUnboundRuleBlocksTransfers() public {
         _approveRequest(ADDRESS1, ADDRESS2);
         vm.startPrank(DEFAULT_ADMIN_ADDRESS);
-        if (_viaEngine()) rule.unbindRuleEngine();
-        else rule.unbindToken(address(token));
+        if (_viaEngine()) {
+            rule.unbindRuleEngine();
+        } else {
+            rule.unbindToken(address(token));
+        }
         vm.stopPrank();
         assertEq(token.detectTransferRestriction(ADDRESS1, ADDRESS2, VALUE), 85);
         vm.prank(ADDRESS1);
