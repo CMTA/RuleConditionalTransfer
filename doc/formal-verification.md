@@ -28,7 +28,7 @@ This document lists the properties of the rule proved with [Halmos](https://gith
 
 ## Summary
 
-Each version of the rule has 51 properties, of which 49 are common to both. All are proved for `RuleConditionalTransferOwnable2Step`, and 50 for `RuleConditionalTransfer`. The last one, `anyCall_onlyAdminGivesRoles_batch`, is not proved yet: its proof has not finished. No bug was found in the contracts.
+All the properties are proved: 51 for each version of the rule, of which 49 are common to both. No bug was found in the contracts.
 
 | | |
 | :--- | :--- |
@@ -154,7 +154,6 @@ Proved with a model of the token whose balances, allowances and behavior are sym
 - **Forwarder:** the relayed calls are covered by one property only, `anyCall_forwarderHasNoRight`.
 - **Other contracts:** the CMTAT, the RuleEngine and the ERC-3643 tokens are not verified. Their integration is covered by the tests.
 - **Not proved:** `getRequestByStatus` and `getRequestByStatusInRange`, the result of the functions which change the options and the bindings, the events, the gas used, and the content of the errors.
-- **Proof not finished:** `anyCall_onlyAdminGivesRoles_batch`, for the batch functions of `RuleConditionalTransfer`. The same property is proved for all the other functions.
 - **Privileged accounts:** the operator, the manager and the admin are trusted. The proofs say what the other accounts can not do, see the [trust model](./README.md#trust-model).
 
 ## Check of the properties

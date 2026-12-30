@@ -152,7 +152,7 @@ The six lines not covered are the `_msgData` functions, required by the compiler
 
 ### K-3. Formal verification
 
-Added after this review, without a change of the contracts: 101 of the 102 properties, 51 for each version of the rule, are proved with Halmos. The proof of the last one has not finished. 37 errors introduced on purpose are all detected. No bug was found. The properties, the assumptions and the limits are in [Formal verification](../../../../formal-verification.md).
+Added after this review, without a change of the contracts: 51 properties are proved with Halmos for each version of the rule. 37 errors introduced on purpose are all detected. No bug was found. The properties, the assumptions and the limits are in [Formal verification](../../../../formal-verification.md).
 
 ## L. Braces
 
