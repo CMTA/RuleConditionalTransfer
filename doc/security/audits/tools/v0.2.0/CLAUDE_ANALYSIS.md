@@ -109,7 +109,7 @@ All the functions of `src/` are `virtual`. Nothing found.
 | ERC-165 | Final | `supportsInterface` | Conform. The values of the interface ids are tested |
 | ERC-173 | Final | Owner of the `Ownable2Step` version, from OpenZeppelin | Conform |
 | ERC-2771 | Final | Gasless support, from OpenZeppelin | Conform. The hooks of the token use `msg.sender` on purpose |
-| ERC-3643 | Final | Compliance functions `created`, `destroyed`, `transferred`, `canTransfer`, `bindToken`, `unbindToken`, `isTokenBound`, `getTokenBound` | Conform for the functions and events, see F-1. Not tested with a real token, which is documented |
+| ERC-3643 | Final | Compliance functions `created`, `destroyed`, `transferred`, `canTransfer`, `bindToken`, `unbindToken`, `isTokenBound`, `getTokenBound` | Conform for the functions and events, see F-1. Tested with a real token (T-REX 4.2.0-beta1) since 2026-12-30 |
 | ERC-1404 | Not in the ERCs repository | Restriction codes, interface of CMTAT | Same functions as CMTAT |
 | ERC-7551 | Not in the ERCs repository | `canTransferFrom`, interface of CMTAT | Same functions as CMTAT |
 
@@ -160,7 +160,7 @@ Both compile. The first one only needs the usual overrides of `Context`.
 
 ## K. Tests
 
-278 tests pass (271 at the start).
+278 tests pass (271 at the start). On 2026-12-30, 66 tests with a real ERC-3643 token were added, in a separate Foundry profile, and reviewed by the same agent specialized in security: no exploitable issue. A holder can block a forced transfer or a burn by cancelling the request, which is now documented and tested.
 
 | Contract | Lines | Branches | Functions |
 |---|---:|---:|---:|
@@ -225,6 +225,7 @@ Latest versions read on GitHub on 2026-12-29, without the release candidates.
 | [RuleEngine](https://github.com/CMTA/RuleEngine/releases) | v3.0.0-rc7 (`b41b9b69`), 2026-10-16 | v2.1.0, 2025-07-04 | Keep, see N-1 |
 | [Rules](https://github.com/CMTA/Rules/releases) | v0.7.0 (`492f7a5a`) | v0.7.0, 2026-10-28 | Up to date |
 | [forge-std](https://github.com/foundry-rs/forge-std/releases) (tests) | v1.18.0 (`429be6ed`) | v1.18.0, 2026-12-11 | Up to date |
+| [ERC-3643](https://github.com/ERC-3643/ERC-3643/tags) (tests), added and checked on 2026-12-30 | 4.2.0-beta1 (`a7087583`) | 4.1.3 | Keep: version tested by RuleEngine and Rules, and it uses OpenZeppelin 5 |
 | [Hardhat](https://github.com/NomicFoundation/hardhat/releases) (tool) | 2.30.0 | 3.25.0, and 2.30.0 for version 2 | Keep: only used to check the compilation, version 3 needs a new configuration |
 | [solc](https://github.com/argotorg/solidity/releases), in `foundry.toml` and `hardhat.config.js` | 0.8.39, 2026-11-19, EVM version *osaka* in both | 0.9.0, 2026-12-08. Usable here: 0.8.39 | Keep, see N-2 |
 

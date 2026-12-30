@@ -8,9 +8,12 @@ The project is built and tested with [Foundry](https://getfoundry.sh/), versions
 | :---------- | :-------------- |
 | `forge build` | Compile the contracts |
 | `forge test` | Run the tests: both versions of the rule, behind a RuleEngine and directly on the token, with CMTAT v3.3.0 and v3.0.0 |
+| `FOUNDRY_PROFILE=erc3643 forge test` | Run the tests with the real ERC-3643 token |
 | `forge coverage --no-match-coverage '(lib\|test)/'` | Code coverage |
 | `forge fmt` | Format the code |
 | `forge snapshot` | Gas snapshots |
+
+The ERC-3643 token requires Solidity 0.8.30 exactly. Its tests, in `test/ERC3643Real`, are therefore compiled with a separate profile, defined in `foundry.toml`, and are not run by `forge test`. This profile also compiles the rule with Solidity 0.8.30 and the EVM version *prague*.
 
 ## Hardhat
 
@@ -60,6 +63,7 @@ Utility tool for smart contract systems.
 - [RuleEngine](https://github.com/CMTA/RuleEngine)
 - [Rules](https://github.com/CMTA/Rules): shared modules, whitelist and restriction codes
 - [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) and [Contracts Upgradeable](https://github.com/OpenZeppelin/openzeppelin-contracts-upgradeable)
+- [ERC-3643](https://github.com/ERC-3643/ERC-3643): token used by the tests only
 - [forge-std](https://github.com/foundry-rs/forge-std)
 
 The versions of the libraries used are available in the [README](../README.md)

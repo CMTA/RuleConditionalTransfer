@@ -234,13 +234,31 @@ The rule is tested with CMTAT v3.3.0 and v3.0.0, in both topologies, and behaves
 
 ### ERC-3643
 
-An ERC-3643 token must use a RuleEngine, not the rule directly. It calls `created` for a mint and `destroyed` for a burn, which the rule supports. It calls the rule after it has moved the tokens, instead of before: a refusal still reverts the whole transaction.
+An ERC-3643 token must use a RuleEngine, not the rule directly: the token binds itself to its compliance contract, which the rule refuses by default. To install the rule:
 
-Unlike the CMTAT, the ERC-3643 implementation (T-REX) notifies a `forcedTransfer`, which therefore also needs a request.
+1. `rule.bindRuleEngine(ruleEngine)` (or the constructor) and `ruleEngine.addRule(rule)`
+2. `ruleEngine.setTokenSelfBindingApproval(token, true)`
+3. `token.setCompliance(ruleEngine)`, or `token.init` for a new token. Do not call `ruleEngine.bindToken` before: the token does it, and a second binding reverts.
+
+| **Operation (T-REX)** | **Call to the RuleEngine** | **Approval needed** |
+| :--- | :--- | :--- |
+| `transfer`, `transferFrom`, `batchTransfer` | `canTransfer`, then `transferred(from, to, value)`, without the spender | Yes, one per transfer |
+| `mint`, `batchMint` | `canTransfer`, then `created(to, value)` | Yes, unless `authorizedMintWithoutApproval` |
+| `burn`, `batchBurn` | `destroyed(from, value)` | Yes, unless `authorizedBurnWithoutApproval` |
+| `forcedTransfer` | `transferred(from, to, value)` | Yes, unlike with a CMTAT |
+| `recoveryAddress` | not called | No |
+
+- The RuleEngine converts `created` and `destroyed` to `transferred`, with the zero address as sender or recipient.
+- The token calls `transferred`, `created` and `destroyed` after it has moved the tokens, instead of before: a refusal still reverts the whole transaction.
+- A refused transfer reverts with the error of the token (`TransferNotPossible`, or `ComplianceNotFollowed` for a mint). A refused burn or forced transfer reverts with the error of the rule.
+- **A holder can block a forced transfer or a burn**: they can cancel the approved request, or create it again, even if their address is frozen. To avoid it, freeze the holder first, then remove the need of a request: put both addresses in the [conditional whitelist](#conditional-whitelist) for a forced transfer, or activate `authorizedBurnWithoutApproval` for a burn. Undo it afterwards. The same applies to a burn with a CMTAT.
+- A recovery moves the whole balance of a wallet without any approval. The owner of the token can remove this right from an agent with `setAgentRestrictions`.
+- A recovery does not change the requests of the lost wallet. Reset those which are waiting or approved: they can be used if this wallet is registered and receives tokens again. The new wallet needs its own requests.
+- With T-REX 4.2.0, the owner of the token can give a default allowance to a contract for all the holders (`setAllowanceForAll`). If it is given to the rule and the automatic transfer is active, a holder does not have to approve the rule: their request is enough. The operator can not transfer tokens without this request. An approval then reverts, with its whole batch, if the token refuses the transfer, for example to an address which is not verified: refuse this request instead.
 
 The ERC-3643 specification says that a mint bypasses the compliance rules. This rule still requires an approval for a mint, unless `authorizedMintWithoutApproval` is active: activate this option to follow the specification. The same applies to a burn with `authorizedBurnWithoutApproval`.
 
-**The rule has not been tested with a real ERC-3643 token**, only its functions `created` and `destroyed`.
+Both versions of the rule are tested behind a RuleEngine with the token of [ERC-3643 4.2.0-beta1](https://github.com/ERC-3643/ERC-3643/tree/a708758313f7589c6709c29d003f73b6db24663a), the version used by the tests of the RuleEngine. The stable version, 4.1.3, is not tested. See [TOOLCHAIN.md](./TOOLCHAIN.md#foundry) to run these tests.
 
 ### Interfaces (ERC-165)
 

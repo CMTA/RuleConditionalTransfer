@@ -11,6 +11,12 @@ Please follow [https://changelog.md/](https://changelog.md/) conventions.
 
 > forge fmt
 
+- Run the tests with both Foundry profiles
+
+> forge test
+>
+> FOUNDRY_PROFILE=erc3643 forge test
+
 - Documentation
   - Perform a code coverage and update the files in the corresponding directory [./doc/coverage](./doc/coverage)
   - Perform an audit with several audit tools (Slither and Aderyn), add the reports and their assessment in a directory for the version in [./doc/security/audits/tools](./doc/security/audits/tools)
@@ -27,6 +33,7 @@ Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1
 - Solidity 0.8.39, EVM version *osaka*
 - CMTAT v3.3.0 (v3.0.0 also tested), RuleEngine v3.0.0-rc7, Rules v0.7.0
 - OpenZeppelin Contracts and Contracts Upgradeable v5.7.0, forge-std v1.18.0
+- ERC-3643 4.2.0-beta1, for the tests only
 - The dependencies are now git submodules, and the project can also be compiled with Hardhat
 
 ### Added
@@ -64,6 +71,7 @@ Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1
 ### Testing
 
 - Both versions, both topologies and two versions of CMTAT, meta-transactions, fuzzing and invariants
+- Real ERC-3643 token (T-REX) behind a RuleEngine, for both versions, with the Foundry profile `erc3643`
 - Smoke test with Hardhat
 
 ### Documentation
