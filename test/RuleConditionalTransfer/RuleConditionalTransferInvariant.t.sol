@@ -55,8 +55,28 @@ contract Handler is Test, HelperContract {
         keys.push(key);
     }
 
-    function request(uint256 seed) external {
+    function _locked(Model storage m) internal view returns (bool) {
+        return m.status == STATUS.LOCKED && block.timestamp <= m.deadline;
+    }
+
+    function _expectLocked(bytes32 key) internal {
+        (, uint256 id,,,,) = ruleConditionalTransfer.transferRequests(key);
+        vm.expectRevert(abi.encodeWithSelector(RuleConditionalTransfer_RequestLocked.selector, id));
+    }
+
+    function request(uint256 seed, bool existing) external {
         (address from, address to, uint256 value, bytes32 key) = _pick(seed);
+        if (existing && keys.length != 0) {
+            TransferRequest memory r;
+            (r, key) = _pickExisting(seed);
+            (from, to, value) = (r.keyElement.from, r.keyElement.to, r.keyElement.value);
+        }
+        if (_locked(model[key])) {
+            _expectLocked(key);
+            vm.prank(from);
+            ruleConditionalTransfer.createTransferRequest(to, value);
+            return;
+        }
         vm.prank(from);
         if (model[key].status == STATUS.DENIED) {
             vm.expectRevert(RuleConditionalTransfer_TransferDenied.selector);
@@ -96,13 +116,32 @@ contract Handler is Test, HelperContract {
 
     function directApproval(uint256 seed) external {
         (address from, address to, uint256 value, bytes32 key) = _pick(seed);
+        Model storage m = model[key];
+        bool locked = _locked(m);
+        if (locked) {
+            _expectLocked(key);
+        }
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         ruleConditionalTransfer.createTransferRequestWithApproval(TransferRequestKeyElement(from, to, value));
-        Model storage m = model[key];
+        if (locked) {
+            return;
+        }
         // No deadline if the request was already approved automatically
         bool automatic = m.status == STATUS.WAIT && block.timestamp >= m.askTime + AUTO_DELAY;
         m.deadline = automatic ? type(uint64).max : block.timestamp + 30 days;
         m.status = STATUS.APPROVED;
+        _track(key);
+    }
+
+    function lock(uint256 seed, uint256 duration) external {
+        (address from, address to, uint256 value, bytes32 key) = _pick(seed);
+        uint64 deadline = uint64(block.timestamp + bound(duration, 0, 60 days));
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.createTransferRequestWithLockedApproval(
+            TransferRequestKeyElement(from, to, value), deadline
+        );
+        model[key].status = STATUS.LOCKED;
+        model[key].deadline = deadline;
         _track(key);
     }
 
@@ -112,8 +151,11 @@ contract Handler is Test, HelperContract {
         }
         (TransferRequest memory r, bytes32 key) = _pickExisting(seed);
         STATUS status = model[key].status;
-        bool allowed = status == STATUS.WAIT || status == STATUS.APPROVED;
-        if (!allowed) {
+        bool locked = _locked(model[key]);
+        bool allowed = !locked && (status == STATUS.WAIT || status == STATUS.APPROVED || status == STATUS.LOCKED);
+        if (locked) {
+            _expectLocked(key);
+        } else if (!allowed) {
             vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
         }
         vm.prank(r.keyElement.from);
@@ -152,7 +194,7 @@ contract Handler is Test, HelperContract {
         }
         Model storage m = model[keys[seed % keys.length]];
         uint256 limit = m.askTime + ((seed >> 128) % 2 == 0 ? 7 days : AUTO_DELAY);
-        if (m.status == STATUS.APPROVED) {
+        if (m.status == STATUS.APPROVED || m.status == STATUS.LOCKED) {
             limit = m.deadline;
         }
         if (limit == type(uint64).max) {
@@ -172,7 +214,7 @@ contract Handler is Test, HelperContract {
             (from, to, value) = (r.keyElement.from, r.keyElement.to, r.keyElement.value);
         }
         Model storage m = model[key];
-        bool approved = m.status == STATUS.APPROVED && block.timestamp <= m.deadline;
+        bool approved = (m.status == STATUS.APPROVED || m.status == STATUS.LOCKED) && block.timestamp <= m.deadline;
         bool automatic = m.status == STATUS.WAIT && block.timestamp >= m.askTime + AUTO_DELAY;
         bool exempt = whitelisted && from != ADDRESS3 && to != ADDRESS3;
         assertEq(CMTAT_CONTRACT.canTransfer(from, to, value), exempt || approved || automatic, "view");
@@ -182,7 +224,7 @@ contract Handler is Test, HelperContract {
             balances[from] -= value;
             balances[to] += value;
             // An open request is closed, and does not allow another transfer
-            if (m.status == STATUS.WAIT || m.status == STATUS.APPROVED) {
+            if (m.status == STATUS.WAIT || m.status == STATUS.APPROVED || m.status == STATUS.LOCKED) {
                 m.status = STATUS.EXECUTED;
             }
             return;
@@ -236,8 +278,11 @@ contract Handler is Test, HelperContract {
             if (status == STATUS.WAIT) {
                 assertEq(askTime, model[key].askTime, "ask time");
             }
-            if (status == STATUS.APPROVED) {
+            if (status == STATUS.APPROVED || status == STATUS.LOCKED) {
                 assertEq(maxTime, model[key].deadline, "deadline");
+            }
+            if (status == STATUS.LOCKED) {
+                assertLt(maxTime, type(uint64).max, "a lock always ends");
             }
             if (status == STATUS.EXECUTED) {
                 assertEq(askTime + maxTime, 0, "times cleared");
@@ -271,7 +316,8 @@ contract RuleConditionalTransferInvariantTest is Test, HelperContract {
         ruleWhitelist.addAddress(ADDRESS1);
         ruleWhitelist.addAddress(ADDRESS2);
         handler = new Handler(CMTAT_CONTRACT, ruleConditionalTransfer, ruleWhitelist);
-        bytes4[] memory selectors = new bytes4[](9);
+        bytes4[] memory selectors = new bytes4[](10);
+        selectors[9] = Handler.lock.selector;
         selectors[7] = Handler.toggleWhitelist.selector;
         selectors[8] = Handler.warpToLimit.selector;
         selectors[0] = Handler.request.selector;

@@ -12,7 +12,7 @@ abstract contract VersionModule is IERC3643Version {
     /**
      * @notice The version string returned by {version}.
      */
-    string private constant VERSION = "0.2.0";
+    string private constant VERSION = "0.3.0";
 
     /**
      * @inheritdoc IERC3643Version

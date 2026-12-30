@@ -4,6 +4,7 @@ pragma solidity 0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {IERC20Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 // ERC-3643
 import {EnforcedPause} from "ERC3643/errors/CommonErrors.sol";
@@ -541,6 +542,54 @@ abstract contract ERC3643RealTokenTest is Test, RuleConditionalTransferStorageTy
         assertEq(token.getFrozenTokens(ALICE), BALANCE - VALUE);
         _assertBalances(BALANCE - VALUE, VALUE);
         _assertStatus(ALICE, BOB, VALUE, STATUS.EXECUTED);
+    }
+
+    /// @notice With a locked approval, the holder can not block the forced transfer or the burn
+    function testHolderCannotBlockWithALockedApproval() public {
+        vm.prank(AGENT);
+        token.setAddressFrozen(ALICE, true);
+        uint64 deadline = uint64(block.timestamp + 1 days);
+        vm.startPrank(ADMIN);
+        rule.createTransferRequestWithLockedApproval(_element(ALICE, BOB, VALUE), deadline);
+        rule.createTransferRequestWithLockedApproval(_element(ALICE, address(0), VALUE), deadline);
+        vm.stopPrank();
+
+        address[2] memory tos = [BOB, address(0)];
+        for (uint256 i = 0; i < 2; ++i) {
+            uint256 id = rule.getRequestTrade(ALICE, tos[i], VALUE).id;
+            bytes memory locked = abi.encodeWithSelector(RuleConditionalTransfer_RequestLocked.selector, id);
+            vm.startPrank(ALICE);
+            vm.expectRevert(locked);
+            rule.cancelTransferRequest(id);
+            vm.expectRevert(locked);
+            rule.createTransferRequest(tos[i], VALUE);
+            vm.stopPrank();
+        }
+        // The frozen holder can not use the approval either
+        vm.prank(ALICE);
+        vm.expectRevert(FrozenWallet.selector);
+        token.transfer(BOB, VALUE);
+
+        vm.startPrank(AGENT);
+        token.forcedTransfer(ALICE, BOB, VALUE);
+        token.burn(ALICE, VALUE);
+        vm.stopPrank();
+        _assertBalances(BALANCE - 2 * VALUE, VALUE);
+        _assertStatus(ALICE, BOB, VALUE, STATUS.EXECUTED);
+        _assertStatus(ALICE, address(0), VALUE, STATUS.EXECUTED);
+    }
+
+    /// @notice The lock protects the approval, not the balance: a holder who is not frozen can spend it
+    function testLockDoesNotProtectTheBalance() public {
+        vm.prank(ADMIN);
+        rule.createTransferRequestWithLockedApproval(_element(ALICE, BOB, VALUE), uint64(block.timestamp + 1 days));
+        _approvedRequest(ALICE, BOB, BALANCE);
+        vm.prank(ALICE);
+        token.transfer(BOB, BALANCE);
+        vm.prank(AGENT);
+        vm.expectRevert(abi.encodeWithSelector(IERC20Errors.ERC20InsufficientBalance.selector, ALICE, 0, VALUE));
+        token.forcedTransfer(ALICE, BOB, VALUE);
+        _assertStatus(ALICE, BOB, VALUE, STATUS.LOCKED);
     }
 
     /// @notice The request belongs to the holder, who can cancel it before the forced transfer or the burn
