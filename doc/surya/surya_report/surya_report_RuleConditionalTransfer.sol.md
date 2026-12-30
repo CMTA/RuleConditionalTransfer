@@ -5,7 +5,7 @@
 
 |  File Name  |  SHA-1 Hash  |
 |-------------|--------------|
-| ./rules/operation/RuleConditionalTransfer.sol | d6c1c14a4196e7582019e913f409416d118edbd8 |
+| ./RuleConditionalTransfer.sol | f16b53a8d301665db16ae4905c7bbc235ef56aa7 |
 
 
 ### Contracts Description Table
@@ -15,22 +15,11 @@
 |:----------:|:-------------------:|:----------------:|:----------------:|:---------------:|
 |     └      |  **Function Name**  |  **Visibility**  |  **Mutability**  |  **Modifiers**  |
 ||||||
-| **RuleConditionalTransfer** | Implementation | RuleValidateTransfer, IRuleOperation, RuleConditionalTransferOperator, MetaTxModuleStandalone |||
-| └ | <Constructor> | Public ❗️ | 🛑  | MetaTxModuleStandalone |
-| └ | operateOnTransfer | Public ❗️ | 🛑  | onlyRole |
-| └ | createTransferRequest | Public ❗️ | 🛑  |NO❗️ |
-| └ | createTransferRequestBatch | Public ❗️ | 🛑  |NO❗️ |
-| └ | cancelTransferRequest | Public ❗️ | 🛑  |NO❗️ |
-| └ | cancelTransferRequestBatch | Public ❗️ | 🛑  |NO❗️ |
-| └ | getRequestTrade | Public ❗️ |   |NO❗️ |
-| └ | getRequestByStatus | Public ❗️ |   |NO❗️ |
-| └ | detectTransferRestriction | Public ❗️ |   |NO❗️ |
-| └ | canReturnTransferRestrictionCode | External ❗️ |   |NO❗️ |
-| └ | messageForTransferRestriction | External ❗️ |   |NO❗️ |
-| └ | _validateTransfer | Internal 🔒 |   | |
-| └ | _cancelTransferRequest | Internal 🔒 | 🛑  | |
-| └ | _validateBurnMint | Internal 🔒 |   | |
-| └ | _validateApproval | Internal 🔒 |   | |
+| **RuleConditionalTransfer** | Implementation | AccessControlModuleStandalone, RuleConditionalTransferBase, ERC3643ComplianceRolesStorage |||
+| └ | <Constructor> | Public ❗️ | 🛑  | AccessControlModuleStandalone RuleConditionalTransferBase |
+| └ | supportsInterface | Public ❗️ |   |NO❗️ |
+| └ | _authorizeRuleOperator | Internal 🔒 |   | onlyRole |
+| └ | _onlyComplianceManager | Internal 🔒 |   | onlyRole |
 | └ | _msgSender | Internal 🔒 |   | |
 | └ | _msgData | Internal 🔒 |   | |
 | └ | _contextSuffixLength | Internal 🔒 |   | |

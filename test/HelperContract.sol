@@ -1,97 +1,64 @@
 //SPDX-License-Identifier: MPL-2.0
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.27;
 
-import "forge-std/Test.sol";
-import "CMTAT/deployment/CMTATStandalone.sol";
-import "CMTAT/libraries/Errors.sol";
-
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+// CMTAT
+import {CMTATStandardStandalone} from "CMTAT/deployment/CMTATStandardStandalone.sol";
+import {IRuleEngine} from "CMTAT/interfaces/engine/IRuleEngine.sol";
 // RuleEngine
-import {RuleEngineInvariantStorage} from "RuleEngine/modules/RuleEngineInvariantStorage.sol";
-import {RuleEngine} from "RuleEngine/RuleEngine.sol";
+import {RuleEngine} from "RuleEngine/deployment/accessControl/RuleEngine.sol";
+import {IRule} from "RuleEngine/interfaces/IRule.sol";
+// Rules
+import {IAddressList} from "Rules/rules/interfaces/IAddressList.sol";
+import {RuleWhitelist} from "Rules/rules/validation/deployment/RuleWhitelist.sol";
 // RuleConditionalTransfer
-import {RuleConditionalTransferInvariantStorage} from "src/rules/operation/abstract/RuleConditionalTransferInvariantStorage.sol";
-import {RuleConditionalTransfer} from "src/rules/operation/RuleConditionalTransfer.sol";
-// RuleSanctionList
-import {RuleSanctionList} from "src/rules/validation/RuleSanctionList.sol";
-// RUleBlackList
-import {RuleBlacklist} from "src/rules/validation/RuleBlacklist.sol";
-import {RuleBlacklistInvariantStorage} from "src/rules/validation/abstract/RuleAddressList/invariantStorage/RuleBlacklistInvariantStorage.sol";
-// RuleWhitelist
-import {RuleWhitelist} from "src/rules/validation/RuleWhitelist.sol";
-import {RuleWhitelistWrapper} from "src/rules/validation/RuleWhitelistWrapper.sol";
-import {RuleWhitelistInvariantStorage} from "src/rules/validation/abstract/RuleAddressList/invariantStorage/RuleWhitelistInvariantStorage.sol";
-import {RuleAddressListInvariantStorage} from "src/rules/validation/abstract/RuleAddressList/invariantStorage/RuleAddressListInvariantStorage.sol";
-
-import {RuleSanctionlistInvariantStorage}from "src/rules/validation/abstract/RuleSanctionListInvariantStorage.sol";
-// Rule interface
-import {IRuleValidation} from "RuleEngine/interfaces/IRuleValidation.sol";
-import {IRuleOperation} from "RuleEngine/interfaces/IRuleOperation.sol";
-
+import {RuleConditionalTransfer} from "src/RuleConditionalTransfer.sol";
+import {RuleConditionalTransferStorageTypes} from "src/abstract/RuleConditionalTransferStorageTypes.sol";
 // utils
-import "./utils/CMTATDeployment.sol";
+import {CMTATDeployment} from "./utils/CMTATDeployment.sol";
 
 /**
  * @title Constants used by the tests
  */
-abstract contract HelperContract is
-    RuleWhitelistInvariantStorage,
-    RuleBlacklistInvariantStorage,
-    RuleAddressListInvariantStorage,
-    RuleSanctionlistInvariantStorage,
-    RuleEngineInvariantStorage,
-    RuleConditionalTransferInvariantStorage
-{
+abstract contract HelperContract is RuleConditionalTransferStorageTypes {
     // Test result
     uint256 internal resUint256;
     uint8 internal resUint8;
     bool internal resBool;
-    bool internal resCallBool;
     string internal resString;
     // EOA to perform tests
     address constant ZERO_ADDRESS = address(0);
+    // address(1) to address(9) are precompiles: harmless here, no call is made to them
     address constant DEFAULT_ADMIN_ADDRESS = address(1);
-    address constant WHITELIST_OPERATOR_ADDRESS = address(2);
     address constant RULE_ENGINE_OPERATOR_ADDRESS = address(3);
-    address constant SANCTIONLIST_OPERATOR_ADDRESS = address(8);
     address constant CONDITIONAL_TRANSFER_OPERATOR_ADDRESS = address(9);
     address constant ATTACKER = address(4);
     address constant ADDRESS1 = address(5);
     address constant ADDRESS2 = address(6);
     address constant ADDRESS3 = address(7);
-    // role string
-    string constant RULE_ENGINE_ROLE_HASH =
-        "0x774b3c5f4a8b37a7da21d72b7f2429e4a6d49c4de0ac5f2b831a1a539d0f0fd2";
-    string constant WHITELIST_ROLE_HASH =
-        "0xdc72ed553f2544c34465af23b847953efeb813428162d767f9ba5f4013be6760";
-    string constant DEFAULT_ADMIN_ROLE_HASH =
-        "0x0000000000000000000000000000000000000000000000000000000000000000";
+    // Roles
+    bytes32 constant RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE = keccak256("RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE");
+    bytes32 constant COMPLIANCE_MANAGER_ROLE = keccak256("COMPLIANCE_MANAGER_ROLE");
 
     uint256 DEFAULT_TIME_LIMIT_TO_APPROVE = 7 days;
     uint256 DEFAULT_TIME_LIMIT_TO_TRANSFER = 7 days;
+    uint8 constant TRANSFER_OK = 0;
+
     // contract
-    RuleBlacklist public ruleBlacklist;
     RuleWhitelist public ruleWhitelist;
     RuleConditionalTransfer public ruleConditionalTransfer;
 
     // CMTAT
     CMTATDeployment cmtatDeployment;
-    CMTATStandalone CMTAT_CONTRACT;
+    CMTATStandardStandalone CMTAT_CONTRACT;
 
-    // RuleEngine Mock
+    // RuleEngine
     RuleEngine public ruleEngineMock;
 
-    //bytes32 public constant RULE_ENGINE_ROLE = keccak256("RULE_ENGINE_ROLE");
-
-    uint8 constant NO_ERROR = 0;
-    uint8 CODE_NONEXISTENT = 255;
-    // Defined in CMTAT.sol
-    uint8 constant TRANSFER_OK = 0;
-    string constant TEXT_TRANSFER_OK = "NoRestriction";
-    // Forwarder
-    string ERC2771ForwarderDomain = "ERC2771ForwarderDomain";
-
-    error Rulelist_AddressAlreadylisted();
-    error Rulelist_AddressNotPresent();
-
-    constructor() {}
+    /**
+     * @dev mint and burn need an approval, no automatic approval, no automatic transfer
+     */
+    function _defaultOptions() internal pure returns (OPTION memory options_) {
+        options_.timeLimit = TIME_LIMIT({timeLimitToApprove: 7 days, timeLimitToTransfer: 30 days});
+    }
 }

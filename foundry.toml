@@ -1,6 +1,45 @@
 [profile.default]
 src = "src"
+test = "test"
+script = "script"
 out = "out"
 libs = ["lib"]
+# Newest compiler accepted by CMTAT, RuleEngine and OpenZeppelin (^0.8.x)
+solc = "0.8.39"
+evm_version = "osaka"
+optimizer = true
+optimizer_runs = 200
+# Warnings from the submodules are not actionable here
+ignored_warnings_from = ["lib"]
+# These tests need Solidity 0.8.30, see the profile below
+skip = ["test/ERC3643Real/**"]
+
+# Tests with the real ERC-3643 tokens (T-REX v4 and v5), which require Solidity 0.8.30 exactly:
+#   FOUNDRY_PROFILE=erc3643 forge test
+[profile.erc3643]
+solc = "0.8.30"
+# osaka is experimental with this compiler
+evm_version = "prague"
+test = "test/ERC3643Real"
+out = "out-erc3643"
+cache_path = "cache-erc3643"
+skip = []
+# The tokens import ONCHAINID, an npm package: the minimal interfaces of RuleEngine are enough.
+# Not in remappings.txt, because Hardhat does not accept a remapping limited to a folder.
+remappings = [
+    "lib/ERC-3643/:@onchain-id/solidity/contracts/=lib/RuleEngine/test/utils/onchainid/",
+    "ERC3643/=lib/ERC-3643/contracts/",
+    "lib/T-REX/:@onchain-id/solidity/contracts/interface/=lib/RuleEngine/test/utils/onchainid/interface/",
+    "lib/T-REX/:@onchain-id/solidity/contracts/factory/=test/ERC3643Real/utils/onchainid/factory/",
+    "TREXv5/=lib/T-REX/contracts/",
+]
+
+[fuzz]
+runs = 512
+
+[invariant]
+runs = 64
+depth = 64
+fail_on_revert = true
 
 # See more config options https://github.com/foundry-rs/foundry/blob/master/crates/config/README.md#all-options
