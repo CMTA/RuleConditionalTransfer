@@ -17,6 +17,8 @@ Please follow [https://changelog.md/](https://changelog.md/) conventions.
 >
 > FOUNDRY_PROFILE=erc3643 forge test
 
+- If the contracts or the compiler have changed, run the [formal verification](./doc/formal-verification.md#run-the-proofs) again
+
 - Documentation
   - Perform a code coverage and update the files in the corresponding directory [./doc/coverage](./doc/coverage)
   - Perform an audit with several audit tools (Slither and Aderyn), add the reports and their assessment in a directory for the version in [./doc/security/audits/tools](./doc/security/audits/tools)
@@ -34,6 +36,7 @@ The operator can create an approval which the token holder can not cancel. The r
 - `changeLockDeadline`: changes the deadline of a locked approval, and reverts if a transfer has already used the approval
 - Status `LOCKED`, added at the end of the enum. The other statuses keep their value
 - Event `transferLocked`, errors `RequestLocked` and `InvalidDeadline`
+- Formal verification of the main properties of the rule, see [formal-verification.md](./doc/formal-verification.md)
 
 ### Changed
 

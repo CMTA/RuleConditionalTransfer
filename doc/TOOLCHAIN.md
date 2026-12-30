@@ -15,6 +15,10 @@ The project is built and tested with [Foundry](https://getfoundry.sh/), versions
 
 The ERC-3643 tokens require Solidity 0.8.30 exactly. Their tests, in `test/ERC3643Real`, are therefore compiled with a separate profile, defined in `foundry.toml`, and are not run by `forge test`. This profile also compiles the rule with Solidity 0.8.30 and the EVM version *prague*.
 
+## Halmos
+
+[Halmos](https://github.com/a16z/halmos) v0.3.3 proves the properties of `test/Halmos`, with the settings of `halmos.toml`. They are not run by `forge test`. The commands and the way to read the results are in [Formal verification](./formal-verification.md#run-the-proofs).
+
 ## Hardhat
 
 The contracts can also be compiled with Hardhat v2.30. It uses the same remappings, thanks to the plugin `hardhat-foundry`, which requires Foundry to be installed. The tests are written with Foundry, except a smoke test which deploys both contracts.

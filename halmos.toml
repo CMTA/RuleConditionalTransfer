@@ -1,0 +1,12 @@
+# Formal verification, see test/Halmos
+[global]
+match-contract = "RuleConditionalTransferHalmos"
+# Default (Yices) does not answer in time on several properties
+solver = "bitwuzla"
+# Drop the impossible paths early
+solver-timeout-branching = "100ms"
+solver-timeout-assertion = "120s"
+# Without a limit, each property starts as many solvers as it has open queries
+solver-threads = 2
+# Length of the arrays in the properties on any call
+default-array-lengths = "2"
