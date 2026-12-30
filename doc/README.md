@@ -4,7 +4,7 @@
 
 This document is the full reference. The [README](../README.md) at the root of the repository is a summary.
 
-**Version:** v0.2.0. See [Compatibility](#compatibility) for the versions of CMTAT and RuleEngine.
+**Version:** v0.3.0. See [Compatibility](#compatibility) for the versions of CMTAT and RuleEngine.
 
 > **Note:** This project has not undergone an audit and is provided as-is without any warranties. It is an experimental rule, currently under development.
 
@@ -43,6 +43,7 @@ This document is the full reference. The [README](../README.md) at the root of t
   - [Amount of zero](#amount-of-zero)
   - [Batch](#batch)
   - [Forced transfer](#forced-transfer)
+  - [Locked approval](#locked-approval)
   - [Reading the requests](#reading-the-requests)
   - [Checking a transfer before sending it](#checking-a-transfer-before-sending-it)
 - [Functions](#functions)
@@ -138,7 +139,7 @@ flowchart LR
 - Behind a RuleEngine, `bindRuleEngine` is mandatory and `bindToken` is not needed on the rule, even with the automatic transfer. The RuleEngine has its own binding: the token must be bound on it with `ruleEngine.bindToken(token)`.
 - **One rule serves one token.** A request does not contain the address of the token: use a RuleEngine which serves only one token.
 - Only one token and one RuleEngine can be bound at the same time.
-- Prefer a new rule to a rebinding. To rebind anyway: reset the requests with the status `WAIT` and `APPROVED`, remove both bindings (`unbindToken`, `unbindRuleEngine`) and update the automatic transfer option. Removing a binding does not clear the requests.
+- Prefer a new rule to a rebinding. To rebind anyway: reset the requests with the status `WAIT`, `APPROVED` and `LOCKED`, remove both bindings (`unbindToken`, `unbindRuleEngine`) and update the automatic transfer option. Removing a binding does not clear the requests.
 
 ### Constructor
 
@@ -210,7 +211,7 @@ The rule has no pause and is not upgradeable. To stop it, remove it from the Rul
 
 | **RuleConditionalTransfer** | **CMTAT** | **RuleEngine** | **Rules** | **OpenZeppelin** |
 | :--- | :--- | :--- | :--- | :--- |
-| **v0.2.0** (current) | [v3.3.0](https://github.com/CMTA/CMTAT/releases/tag/v3.3.0), also tested with [v3.0.0](https://github.com/CMTA/CMTAT/releases/tag/v3.0.0) | [v3.0.0-rc7](https://github.com/CMTA/RuleEngine/releases/tag/v3.0.0-rc7) | [v0.7.0](https://github.com/CMTA/Rules/releases/tag/v0.7.0) | [v5.7.0](https://github.com/OpenZeppelin/openzeppelin-contracts/releases/tag/v5.7.0) |
+| **v0.3.0** (current), v0.2.0 | [v3.3.0](https://github.com/CMTA/CMTAT/releases/tag/v3.3.0), also tested with [v3.0.0](https://github.com/CMTA/CMTAT/releases/tag/v3.0.0) | [v3.0.0-rc7](https://github.com/CMTA/RuleEngine/releases/tag/v3.0.0-rc7) | [v0.7.0](https://github.com/CMTA/Rules/releases/tag/v0.7.0) | [v5.7.0](https://github.com/OpenZeppelin/openzeppelin-contracts/releases/tag/v5.7.0) |
 
 The contracts are compiled with Solidity 0.8.39 and the EVM version *osaka*. Check that the target chain supports it. Otherwise, change `evm_version` in `foundry.toml` and `evmVersion` in `hardhat.config.js`.
 
@@ -254,10 +255,10 @@ An ERC-3643 token must use a RuleEngine, not the rule directly: the token binds 
 - The RuleEngine converts `created` and `destroyed` to `transferred`, with the zero address as sender or recipient.
 - The token calls `transferred`, `created` and `destroyed` after it has moved the tokens, instead of before: a refusal still reverts the whole transaction.
 - A refused transfer reverts with the error of the token (`TransferNotPossible`, or `ComplianceNotFollowed` for a mint). A refused burn or forced transfer reverts with the error of the rule.
-- **A holder can block a forced transfer or a burn**: they can cancel the approved request, or create it again, even if their address is frozen. To avoid it, freeze the holder first, then remove the need of a request: put both addresses in the [conditional whitelist](#conditional-whitelist) for a forced transfer, or activate `authorizedBurnWithoutApproval` for a burn. Undo it afterwards. The same applies to a burn with a CMTAT.
+- **A holder can block a forced transfer or a burn with an ordinary approval**: they can cancel the approved request, or create it again, even if their address is frozen. Use a [locked approval](#locked-approval) instead. The same applies to a burn with a CMTAT.
 - With T-REX 4.2.0-beta1, a recovery moves the whole balance of a wallet without any approval. The owner of the token can remove this right from an agent with `setAgentRestrictions`.
-- With T-REX 4.1.3, a recovery reverts without an approved request from the lost wallet to the new one, for the whole balance. Whoever controls the lost wallet can cancel this request, as for a forced transfer.
-- A recovery does not close the other requests of the lost wallet. Reset those which are waiting or approved: they can be used if this wallet is registered and receives tokens again. The new wallet needs its own requests.
+- With T-REX 4.1.3, a recovery reverts without an approved request from the lost wallet to the new one, for the whole balance. Whoever controls the lost wallet can cancel this request, unless it is a [locked approval](#locked-approval). Freeze the wallet too: the approval is for an exact amount, so it is useless if the balance changes.
+- A recovery does not close the other requests of the lost wallet. Reset those which are waiting, approved or locked: they can be used if this wallet is registered and receives tokens again. The new wallet needs its own requests.
 - With T-REX 4.2.0, the owner of the token can give a default allowance to a contract for all the holders (`setAllowanceForAll`). If it is given to the rule and the automatic transfer is active, a holder does not have to approve the rule: their request is enough. The operator can not transfer tokens without this request. An approval then reverts, with its whole batch, if the token refuses the transfer, for example to an address which is not verified: refuse this request instead.
 
 The ERC-3643 specification says that a mint bypasses the compliance rules. This rule still requires an approval for a mint, unless `authorizedMintWithoutApproval` is active: activate this option to follow the specification. The same applies to a burn with `authorizedBurnWithoutApproval`.
@@ -280,7 +281,7 @@ Both versions of the rule are tested behind a RuleEngine with the token of [ERC-
 - `init` does not check the compliance contract: it accepts a RuleEngine without any error, and the first transfers work. The compliance contract can then only be replaced if the whole supply is burned first.
 - `init` does not bind the token to the compliance contract, unlike T-REX v4: call `ruleEngine.bindToken(token)`.
 - The abstract contract `ERC3643Token` of T-REX v5 can be used to build a token which works with a RuleEngine.
-- To use this rule with the complete token, a compliance module for T-REX v5 which calls the rule would be necessary. It does not exist in this project. Do not only add empty functions `canSpenderCall` and `agentTransferred` to a RuleEngine: forced transfers, recoveries and transfers to another chain would no longer ask the rule.
+- To use this rule with the complete token, there are two ways, and neither exists in this project: a compliance module for T-REX v5 which calls the rule, or a RuleEngine with the functions `canSpenderCall` and `agentTransferred`, which must call the rules. This RuleEngine must be set with `init`, because `setCompliance` also requires the other interfaces of T-REX v5. Do not only add empty functions `canSpenderCall` and `agentTransferred` to a RuleEngine: forced transfers, recoveries and transfers to another chain would no longer ask the rule.
 
 ### Interfaces (ERC-165)
 
@@ -362,7 +363,7 @@ The function to call is `setConditionalWhitelist`. The zero address removes the 
 
 - The whitelist is a `RuleWhitelist` from [CMTA/Rules](https://github.com/CMTA/Rules). A deny-list such as `RuleBlacklist` is refused. `RuleReceiverWhitelist` is accepted, because it can not be distinguished from a whitelist, but must not be used here.
 - Whoever manages the whitelist can remove the need of an approval between two addresses: this account must be trusted like the rule operator.
-- If a request for the same `from`, `to` and `value` is `WAIT` or `APPROVED`, the transfer sets it to `EXECUTED`. Otherwise, the request could be used for a second transfer. The same applies to a mint or a burn authorized without approval.
+- If a request for the same `from`, `to` and `value` is `WAIT`, `APPROVED` or `LOCKED`, the transfer sets it to `EXECUTED`. Otherwise, the request could be used for a second transfer. The same applies to a mint or a burn authorized without approval.
 
 ### Automatic transfer after approval
 
@@ -436,6 +437,7 @@ stateDiagram-v2
     [*] --> NONE
     NONE --> WAIT: request by the token holder
     NONE --> APPROVED: created and approved by the operator
+    NONE --> LOCKED: created and locked by the operator
     WAIT --> APPROVED: approved by the operator
     WAIT --> DENIED: refused by the operator
     WAIT --> EXECUTED: transfer, approved automatically or exempt
@@ -443,16 +445,20 @@ stateDiagram-v2
     APPROVED --> EXECUTED: transfer
     APPROVED --> WAIT: new request, approval lost
     APPROVED --> NONE: cancelled or reset
+    LOCKED --> EXECUTED: transfer
+    LOCKED --> NONE: reset, or cancelled after the deadline
+    LOCKED --> WAIT: new request after the deadline
     DENIED --> NONE: reset by the operator
     EXECUTED --> WAIT: new request
 ```
 
-Two functions of the operator are not limited to the arrows above:
+Three functions of the operator are not limited to the arrows above:
 
-- `createTransferRequestWithApproval` sets the status to `APPROVED`, whatever the previous status;
+- `createTransferRequestWithApproval` sets the status to `APPROVED`, whatever the previous status, except a `LOCKED` request before its deadline;
+- `createTransferRequestWithLockedApproval` sets the status to `LOCKED`, whatever the previous status;
 - `resetRequestStatus` sets the status to `NONE`, whatever the previous status.
 
-A new request of the token holder with the status `WAIT` keeps this status, with a new delay. An approval which has expired keeps the status `APPROVED`, but the transfer is refused.
+A new request of the token holder with the status `WAIT` keeps this status, with a new delay. An approval which has expired keeps the status `APPROVED` or `LOCKED`, but the transfer is refused.
 
 #### With the CMTAT
 
@@ -515,11 +521,11 @@ flowchart TD
     B -->|"yes"| C{"value = 0?"}
     C -->|"yes"| OK["Authorized,<br/>request unchanged"]
     C -->|"no"| D{"Exempt?<br/>whitelist, mint or burn option"}
-    D -->|"yes"| W{"Request WAIT<br/>or APPROVED?"}
+    D -->|"yes"| W{"Request WAIT,<br/>APPROVED or LOCKED?"}
     W -->|"no"| OK
     W -->|"yes"| EX["Authorized,<br/>request EXECUTED"]
     D -->|"no"| F{"Status?"}
-    F -->|"APPROVED"| G{"now <= maxTime?"}
+    F -->|"APPROVED<br/>or LOCKED"| G{"now <= maxTime?"}
     G -->|"yes"| EX
     G -->|"no"| X2["Revert:<br/>InvalidTransfer, code 46"]
     F -->|"WAIT"| I{"Automatic approval active<br/>and delay passed?"}
@@ -541,6 +547,7 @@ flowchart TD
 | APPROVED   | The request has been approved                                |
 | DENIED     | The request has been denied                                  |
 | EXECUTED   | The request has been executed, which means a successful CMTAT transfer |
+| LOCKED     | The request has been approved, and the token holder can not cancel or replace it before `maxTime`. See [Locked approval](#locked-approval) |
 
  
 
@@ -612,10 +619,41 @@ A batch reverts entirely if one of its requests can not be processed, for exampl
 
 The CMTAT does not call the rule for a `forcedTransfer`. An open request for the same `from`, `to` and `value` stays open: reset it with `resetRequestStatus` if it must not be used anymore.
 
+### Locked approval
+
+A token holder can cancel an approved request, or lose the approval by creating the request again. This is a problem if the operation is imposed on them and the token asks the rule: a burn, or the forced transfer of an ERC-3643 token.
+
+`createTransferRequestWithLockedApproval(keyElement, deadline)` creates an approved request which the holder can not cancel or replace until `deadline` included. Only these events end the lock:
+
+- the transfer, which uses the approval as usual;
+- `resetRequestStatus`, called by the operator;
+- the deadline. The holder can then cancel the request or create it again.
+
+An ordinary approval of the same `from`, `to` and `value` reverts with `RequestLocked` until the deadline, also when it comes from a partial approval.
+
+To change the deadline, do not only create the locked approval again: if the transfer is made just before, the new approval authorizes a second one. Instead:
+
+1. call `resetRequestStatus` and wait for the transaction;
+2. check that the rule has not emitted `transferProcessed` for this request since the lock. The status does not show it anymore after the reset;
+3. create the new locked approval.
+
+A locked approval also replaces a refusal: after the deadline, the holder can create again a request which was `DENIED`, and it can then be approved automatically if this option is active. Refuse it again if needed.
+
+`deadline` is a timestamp in seconds. It can not be in the past, or be `type(uint64).max` (no limit). `timeLimitToTransfer` and the automatic transfer do not apply.
+
+**The lock protects the approval, not the balance.** A holder who is not frozen can still spend their tokens with another authorized transfer, or make this exact transfer themselves. To impose an operation:
+
+1. freeze the address of the holder on the token;
+2. create the locked approval;
+3. execute the forced transfer or the burn.
+
+If the same account, for example a multisig, is the rule operator and can also force the transfer or burn on the token, an ordinary approval is enough: send the approval and the operation in a single transaction, so that the holder can not act in between.
+
 ### Reading the requests
 
 - `getRequestTrade(from, to, value)` returns one request. With an id, use `transferRequests(IdToKey(requestId))`.
-- The status alone does not say if the transfer is possible now: a request approved automatically stays `WAIT`, and an expired approval stays `APPROVED`. Use `canTransfer`, or compare the current time with `askTime + timeLimitBeforeAutomaticApproval` (`WAIT`, if the automatic approval is active) or `maxTime` (`APPROVED`).
+- The status alone does not say if the transfer is possible now: a request approved automatically stays `WAIT`, and an expired approval stays `APPROVED` or `LOCKED`. Use `canTransfer`, or compare the current time with `askTime + timeLimitBeforeAutomaticApproval` (`WAIT`, if the automatic approval is active) or `maxTime` (`APPROVED` and `LOCKED`).
+- `getRequestByStatus(APPROVED)` does not return the locked approvals: ask for `LOCKED` too.
 - `getRequestByStatus(status)` loops over all the requests. Since anyone can create a request, it can become too expensive for a node: use `getRequestByStatusInRange(status, start, end)`, where `end` is excluded, or the events.
 
 ### Checking a transfer before sending it
@@ -635,7 +673,7 @@ The functions of a RuleEngine or a token (`transferred`, `created`, `destroyed`)
 | **Function** | **Description** |
 | :--- | :--- |
 | `createTransferRequest(to, value)` | Create a request, or renew it. Use the zero address as `to` to request a burn |
-| `cancelTransferRequest(requestId)` | Cancel your own request, if it is `WAIT` or `APPROVED` |
+| `cancelTransferRequest(requestId)` | Cancel your own request, if it is `WAIT`, `APPROVED`, or `LOCKED` after its deadline |
 | `createTransferRequestBatch`, `cancelTransferRequestBatch` | Batch versions |
 
 ### Rule operator
@@ -645,8 +683,9 @@ The functions of a RuleEngine or a token (`transferred`, `created`, `destroyed`)
 | `approveTransferRequest(keyElement, partialValue, isApproved)` | Approve or refuse a request identified by `from`, `to` and `value` |
 | `approveTransferRequestWithId(requestId, isApproved)` | Approve or refuse a request identified by its id |
 | `createTransferRequestWithApproval(keyElement)` | Create a request already approved. The automatic transfer does not apply |
+| `createTransferRequestWithLockedApproval(keyElement, deadline)` | Create a request already approved, which the holder can not cancel or replace before the deadline. See [Locked approval](#locked-approval) |
 | `resetRequestStatus(requestId)` | Set the status to `NONE` |
-| `approveTransferRequestBatch`, `approveTransferRequestBatchWithId`, `createTransferRequestWithApprovalBatch`, `resetRequestStatusBatch` | Batch versions |
+| `approveTransferRequestBatch`, `approveTransferRequestBatchWithId`, `createTransferRequestWithApprovalBatch`, `createTransferRequestWithLockedApprovalBatch`, `resetRequestStatusBatch` | Batch versions |
 | `setIssuanceOptions`, `setTimeLimit`, `setAutomaticApproval`, `setAutomaticTransfer` | Change the [options](#optionsparameters) |
 | `setConditionalWhitelist(whitelist)` | Set or remove the [conditional whitelist](#conditional-whitelist) |
 
@@ -673,13 +712,14 @@ The functions of a RuleEngine or a token (`transferred`, `created`, `destroyed`)
 | :--- | :--- |
 | `transferWaiting` | A token holder creates or renews a request |
 | `transferApproved` | A request is approved by the operator. No event is emitted when the delay of the automatic approval is reached |
+| `transferLocked` | The operator creates a locked approval, or changes its deadline. `transferApproved` is not emitted |
 | `transferDenied` | A request is refused, also with a partial approval |
 | `transferReset` | A request is cancelled by the token holder or reset by the operator |
 | `transferProcessed` | A transfer sets the request to `EXECUTED` |
 | `IssuanceOptionsUpdated`, `TimeLimitUpdated`, `AutomaticApprovalUpdated`, `AutomaticTransferUpdated`, `WhitelistConditionalTransfer` | The configuration changes |
 | `RuleEngineBound`, `RuleEngineUnbound`, `TokenBound`, `TokenUnbound` | A binding changes |
 
-The five events on requests have the same parameters: `key`, `from`, `to`, `value` and `id`.
+The six events on requests have the same parameters: `key`, `from`, `to`, `value` and `id`. `transferLocked` also has the `deadline`.
 
 ### Main errors
 
@@ -691,6 +731,8 @@ The five events on requests have the same parameters: `key`, `from`, `to`, `valu
 | `timeExceeded` | The time limit to approve the request has passed |
 | `AlreadyApprovedAutomatically` | The delay of the automatic approval has passed: the request can no longer be refused |
 | `TransferDenied` | The token holder asks again for a refused request. The operator must reset it first |
+| `RequestLocked(id)` | The operator has locked this approval, and its deadline has not passed |
+| `InvalidDeadline(deadline)` | The deadline of a locked approval is in the past, or has no limit |
 | `ApprovalNotConsumed(token, from, to, value)` | Automatic transfer: the token did not call the rule |
 | `InvalidWhitelist(whitelist)` | The address is not a whitelist from CMTA/Rules |
 | `ZeroValueNotAllowed` | A request for an amount of zero is rejected |
@@ -773,16 +815,16 @@ No, see [Bindings](#bindings). Deploy one rule, and one RuleEngine, for each tok
 
 > **Note:** This project has not undergone an audit and is provided as-is without any warranties.
 
-The static analysis of v0.2.0 gives no result which requires a change:
+The static analysis of v0.3.0 gives no result which requires a change:
 
 | **Tool** | **Results** | **Report** |
 | :------- | :---------- | :--------- |
-| [Slither](https://github.com/crytic/slither) 0.11.6 | 1 High (false positive), 1 Medium (false positive), 10 Low, 16 Informational | [Report](./security/audits/tools/v0.2.0/slither-report.md), [assessment](./security/audits/tools/v0.2.0/slither-report-feedback.md) |
-| [Aderyn](https://github.com/Cyfrin/aderyn) 0.6.5 | 1 High (false positive), 7 Low | [Report](./security/audits/tools/v0.2.0/aderyn-report.md), [assessment](./security/audits/tools/v0.2.0/aderyn-report-feedback.md) |
+| [Slither](https://github.com/crytic/slither) 0.11.6 | 1 High (false positive), 1 Medium (false positive), 12 Low, 18 Informational | [Report](./security/audits/tools/v0.3.0/slither-report.md), [assessment](./security/audits/tools/v0.3.0/slither-report-feedback.md) |
+| [Aderyn](https://github.com/Cyfrin/aderyn) 0.6.5 | 1 High (false positive), 7 Low | [Report](./security/audits/tools/v0.3.0/aderyn-report.md), [assessment](./security/audits/tools/v0.3.0/aderyn-report-feedback.md) |
 
-A [code quality review](./security/audits/tools/v0.2.0/CLAUDE_ANALYSIS.md) was made with Claude Code. It is not a security audit.
+A [code quality review](./security/audits/tools/v0.2.0/CLAUDE_ANALYSIS.md) of v0.2.0 was made with Claude Code. It is not a security audit.
 
-The tests cover 97.8% of the lines and all the branches, see the [coverage report](./coverage/coverage/index.html).
+The tests cover 97.9% of the lines and all the branches, see the [coverage report](./coverage/coverage/index.html).
 
 To report a vulnerability, follow the [security policy of the CMTAT](https://github.com/CMTA/CMTAT/blob/master/SECURITY.md).
 

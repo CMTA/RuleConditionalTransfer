@@ -142,8 +142,8 @@ Push the tag of the release first, otherwise the links do not work.
 
 | **Command** | **Source** | **Output** |
 | :---------- | :--------- | :--------- |
-| `./doc/script/convert_links_for_pdf.sh v0.2.0` | [doc/README.md](./README.md), full specification | `doc/README_UPDATE.md` |
-| `./doc/script/convert_links_for_pdf_root.sh v0.2.0` | [README.md](../README.md), summary | `README_UPDATE.md` |
+| `./doc/script/convert_links_for_pdf.sh v0.3.0` | [doc/README.md](./README.md), full specification | `doc/README_UPDATE.md` |
+| `./doc/script/convert_links_for_pdf_root.sh v0.3.0` | [README.md](../README.md), summary | `README_UPDATE.md` |
 
 Then export `README_UPDATE.md` to PDF with a Markdown editor which renders the Mermaid diagrams, such as [Typora](https://typora.io/).
 

@@ -24,6 +24,21 @@ Please follow [https://changelog.md/](https://changelog.md/) conventions.
   - Update changelog
 - After the tag is pushed, create the PDF specification, see [TOOLCHAIN.md](./doc/TOOLCHAIN.md#pdf-specification)
 
+## v0.3.0
+
+The operator can create an approval which the token holder can not cancel. The rule is not upgradeable: deploy a new one.
+
+### Added
+
+- `createTransferRequestWithLockedApproval` and `createTransferRequestWithLockedApprovalBatch`: until a deadline, the holder can not cancel the approval or create the request again. Meant for a burn, or the forced transfer of an ERC-3643 token
+- Status `LOCKED`, added at the end of the enum. The other statuses keep their value
+- Event `transferLocked`, errors `RequestLocked` and `InvalidDeadline`
+
+### Changed
+
+- An ordinary approval of a request reverts if it has a locked approval before its deadline
+- `version()` returns `0.3.0`
+
 ## v0.2.0
 
 Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1.0 are not migrated: deploy a new rule.
