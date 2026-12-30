@@ -14,7 +14,7 @@ ignored_warnings_from = ["lib"]
 # These tests need Solidity 0.8.30, see the profile below
 skip = ["test/ERC3643Real/**"]
 
-# Tests with the real ERC-3643 token, which requires Solidity 0.8.30 exactly:
+# Tests with the real ERC-3643 tokens (T-REX v4 and v5), which require Solidity 0.8.30 exactly:
 #   FOUNDRY_PROFILE=erc3643 forge test
 [profile.erc3643]
 solc = "0.8.30"
@@ -24,11 +24,14 @@ test = "test/ERC3643Real"
 out = "out-erc3643"
 cache_path = "cache-erc3643"
 skip = []
-# The token imports ONCHAINID, an npm package: the minimal interfaces of RuleEngine are enough.
+# The tokens import ONCHAINID, an npm package: the minimal interfaces of RuleEngine are enough.
 # Not in remappings.txt, because Hardhat does not accept a remapping limited to a folder.
 remappings = [
     "lib/ERC-3643/:@onchain-id/solidity/contracts/=lib/RuleEngine/test/utils/onchainid/",
     "ERC3643/=lib/ERC-3643/contracts/",
+    "lib/T-REX/:@onchain-id/solidity/contracts/interface/=lib/RuleEngine/test/utils/onchainid/interface/",
+    "lib/T-REX/:@onchain-id/solidity/contracts/factory/=test/ERC3643Real/utils/onchainid/factory/",
+    "TREXv5/=lib/T-REX/contracts/",
 ]
 
 [fuzz]

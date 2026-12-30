@@ -22,3 +22,6 @@
 [submodule "lib/ERC-3643"]
 	path = lib/ERC-3643
 	url = https://github.com/ERC-3643/ERC-3643
+[submodule "lib/T-REX"]
+	path = lib/T-REX
+	url = https://github.com/T-REX-Network/T-REX
