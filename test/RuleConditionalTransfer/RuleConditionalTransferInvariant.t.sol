@@ -10,7 +10,6 @@ import "../HelperContract.sol";
  */
 contract Handler is Test, HelperContract {
     uint256 constant MAX_VALUE = 4;
-    uint256 constant AUTO_DELAY = 20 days;
     address[3] internal actors = [ADDRESS1, ADDRESS2, ADDRESS3];
 
     struct Model {
@@ -22,6 +21,11 @@ contract Handler is Test, HelperContract {
     mapping(address => uint256) internal balances;
     bytes32[] public keys;
     bool internal whitelisted;
+    // Options, changed during the test
+    uint256 internal timeToApprove = 7 days;
+    uint256 internal timeToTransfer = 30 days;
+    bool internal automaticActive = true;
+    uint256 internal automaticDelay = 20 days;
 
     constructor(CMTATStandardStandalone token, RuleConditionalTransfer rule, RuleWhitelist list) {
         ruleWhitelist = list;
@@ -46,6 +50,31 @@ contract Handler is Test, HelperContract {
         r.keyElement = e;
     }
 
+    /// @dev The fuzzer often gives small or repeated numbers, whose high bits are always zero
+    function _mix(uint256 seed) internal view returns (uint256) {
+        return uint256(keccak256(abi.encode(seed, block.timestamp)));
+    }
+
+    /// @dev Three times out of four, a waiting request if there is one, half of the time around one of its limits.
+    /// Without this, a random decision is almost always refused.
+    function _pickForDecision(uint256 seed) internal returns (TransferRequest memory r, bytes32 key) {
+        seed = _mix(seed);
+        uint256 index = seed % keys.length;
+        if ((seed >> 64) % 4 != 0) {
+            for (uint256 i = 0; i < keys.length; ++i) {
+                uint256 candidate = (index + i) % keys.length;
+                if (model[keys[candidate]].status == STATUS.WAIT) {
+                    index = candidate;
+                    break;
+                }
+            }
+        }
+        if ((seed >> 72) % 2 == 0) {
+            _warpToLimit(keys[index], seed, seed >> 80);
+        }
+        return _pickExisting(index);
+    }
+
     function _track(bytes32 key) internal {
         for (uint256 i = 0; i < keys.length; ++i) {
             if (keys[i] == key) {
@@ -57,6 +86,25 @@ contract Handler is Test, HelperContract {
 
     function _locked(Model storage m) internal view returns (bool) {
         return m.status == STATUS.LOCKED && block.timestamp <= m.deadline;
+    }
+
+    function _automatic(Model storage m) internal view returns (bool) {
+        // Written with a subtraction, because a delay can be type(uint256).max
+        return automaticActive && m.status == STATUS.WAIT && block.timestamp - m.askTime >= automaticDelay;
+    }
+
+    /// @dev Must be called before the change of status
+    function _approvalDeadline(Model storage m) internal view returns (uint256) {
+        // No deadline if the request was already approved automatically
+        if (_automatic(m) || timeToTransfer > type(uint64).max - block.timestamp) {
+            return type(uint64).max;
+        }
+        return block.timestamp + timeToTransfer;
+    }
+
+    /// @dev Between one hour and 40 days, or without limit
+    function _duration(uint256 seed) internal pure returns (uint256) {
+        return seed % 8 == 0 ? type(uint256).max : bound(seed, 1 hours, 40 days);
     }
 
     function _expectLocked(bytes32 key) internal {
@@ -92,10 +140,10 @@ contract Handler is Test, HelperContract {
         if (keys.length == 0) {
             return;
         }
-        (TransferRequest memory r, bytes32 key) = _pickExisting(seed);
+        (TransferRequest memory r, bytes32 key) = _pickForDecision(seed);
         Model storage m = model[key];
-        bool late = approved && block.timestamp > m.askTime + 7 days;
-        bool tooLate = !approved && block.timestamp >= m.askTime + AUTO_DELAY;
+        bool late = approved && m.status == STATUS.WAIT && block.timestamp - m.askTime > timeToApprove;
+        bool tooLate = !approved && _automatic(m);
         if (m.status != STATUS.WAIT) {
             vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
         } else if (late) {
@@ -108,14 +156,71 @@ contract Handler is Test, HelperContract {
         if (m.status != STATUS.WAIT || late || tooLate) {
             return;
         }
-        m.status = approved ? STATUS.APPROVED : STATUS.DENIED;
         if (approved) {
-            m.deadline = block.timestamp + 30 days;
+            m.deadline = _approvalDeadline(m);
         }
+        m.status = approved ? STATUS.APPROVED : STATUS.DENIED;
     }
 
-    function directApproval(uint256 seed) external {
+    /// @dev Refuses the request and approves another one for a part of the amount, or for the whole amount.
+    /// The time limit to approve does not apply.
+    function decidePartially(uint256 seed, uint256 partialValue) external {
+        if (keys.length == 0) {
+            return;
+        }
+        (TransferRequest memory r, bytes32 key) = _pickForDecision(seed);
+        TransferRequestKeyElement memory e = r.keyElement;
+        partialValue = bound(partialValue, 1, e.value);
+        bytes32 partialKey = keccak256(abi.encode(e.from, e.to, partialValue));
+        Model storage m = model[key];
+        Model storage p = model[partialKey];
+        bool allowed;
+        if (m.status != STATUS.WAIT) {
+            vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
+        } else if (_automatic(m)) {
+            vm.expectRevert(RuleConditionalTransfer_AlreadyApprovedAutomatically.selector);
+        } else if (_locked(p)) {
+            // The initial request must not be refused either
+            _expectLocked(partialKey);
+        } else {
+            allowed = true;
+        }
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.approveTransferRequest(e, partialValue, true);
+        if (!allowed) {
+            return;
+        }
+        m.status = STATUS.DENIED;
+        // The two requests are the same one if the whole amount is approved
+        p.deadline = _approvalDeadline(p);
+        p.status = STATUS.APPROVED;
+        _track(partialKey);
+    }
+
+    /// @dev Applies to the waiting requests, but not to the deadline of an approval
+    function changeTimeLimit(uint256 approveSeed, uint256 transferSeed) external {
+        timeToApprove = _duration(_mix(approveSeed));
+        timeToTransfer = _duration(_mix(transferSeed));
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.setTimeLimit(TIME_LIMIT(timeToApprove, timeToTransfer));
+    }
+
+    /// @dev Applies to the waiting requests: one approved automatically can go back to waiting
+    function changeAutomaticApproval(uint256 seed) external {
+        seed = _mix(seed);
+        automaticActive = (seed >> 128) % 4 != 0;
+        automaticDelay = _duration(seed);
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.setAutomaticApproval(AUTOMATIC_APPROVAL(automaticActive, automaticDelay));
+    }
+
+    function directApproval(uint256 seed, bool existing) external {
         (address from, address to, uint256 value, bytes32 key) = _pick(seed);
+        if (existing && keys.length != 0) {
+            TransferRequest memory r;
+            (r, key) = _pickForDecision(seed);
+            (from, to, value) = (r.keyElement.from, r.keyElement.to, r.keyElement.value);
+        }
         Model storage m = model[key];
         bool locked = _locked(m);
         if (locked) {
@@ -126,9 +231,7 @@ contract Handler is Test, HelperContract {
         if (locked) {
             return;
         }
-        // No deadline if the request was already approved automatically
-        bool automatic = m.status == STATUS.WAIT && block.timestamp >= m.askTime + AUTO_DELAY;
-        m.deadline = automatic ? type(uint64).max : block.timestamp + 30 days;
+        m.deadline = _approvalDeadline(m);
         m.status = STATUS.APPROVED;
         _track(key);
     }
@@ -210,12 +313,19 @@ contract Handler is Test, HelperContract {
         if (keys.length == 0) {
             return;
         }
-        Model storage m = model[keys[seed % keys.length]];
-        uint256 limit = m.askTime + ((seed >> 128) % 2 == 0 ? 7 days : AUTO_DELAY);
+        seed = _mix(seed);
+        _warpToLimit(keys[seed % keys.length], seed, offset);
+    }
+
+    function _warpToLimit(bytes32 key, uint256 seed, uint256 offset) internal {
+        Model storage m = model[key];
+        uint256 duration = (seed >> 128) % 2 == 0 ? timeToApprove : automaticDelay;
+        uint256 limit = duration == type(uint256).max ? 0 : m.askTime + duration;
         if (m.status == STATUS.APPROVED || m.status == STATUS.LOCKED) {
             limit = m.deadline;
         }
-        if (limit == type(uint64).max) {
+        // No limit
+        if (limit == 0 || limit == type(uint64).max) {
             return;
         }
         limit = limit + (offset % 3) - 1;
@@ -233,7 +343,7 @@ contract Handler is Test, HelperContract {
         }
         Model storage m = model[key];
         bool approved = (m.status == STATUS.APPROVED || m.status == STATUS.LOCKED) && block.timestamp <= m.deadline;
-        bool automatic = m.status == STATUS.WAIT && block.timestamp >= m.askTime + AUTO_DELAY;
+        bool automatic = _automatic(m);
         bool exempt = whitelisted && from != ADDRESS3 && to != ADDRESS3;
         assertEq(CMTAT_CONTRACT.canTransfer(from, to, value), exempt || approved || automatic, "view");
         if (exempt) {
@@ -334,7 +444,10 @@ contract RuleConditionalTransferInvariantTest is Test, HelperContract {
         ruleWhitelist.addAddress(ADDRESS1);
         ruleWhitelist.addAddress(ADDRESS2);
         handler = new Handler(CMTAT_CONTRACT, ruleConditionalTransfer, ruleWhitelist);
-        bytes4[] memory selectors = new bytes4[](11);
+        bytes4[] memory selectors = new bytes4[](14);
+        selectors[13] = Handler.changeAutomaticApproval.selector;
+        selectors[12] = Handler.changeTimeLimit.selector;
+        selectors[11] = Handler.decidePartially.selector;
         selectors[10] = Handler.changeLockDeadline.selector;
         selectors[9] = Handler.lock.selector;
         selectors[7] = Handler.toggleWhitelist.selector;

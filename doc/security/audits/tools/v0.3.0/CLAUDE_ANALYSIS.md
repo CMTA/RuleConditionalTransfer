@@ -112,7 +112,11 @@ Both compile. The first one only needs the usual overrides of `Context`, and its
 
 ## K. Tests
 
-Start: 306 tests, 92 with the real ERC-3643 tokens and 2 with Hardhat. End: 318, 92 and 2. All pass.
+Start: 306 tests, 92 with the real ERC-3643 tokens and 2 with Hardhat. End: 331, 92 and 2. All pass.
+
+Ten of the new tests apply each action to each state of a request, with the effect of time (100 cases). The same table is in the documentation of the rule. Nine errors introduced on purpose in the transitions are all detected by these tests.
+
+The invariant test also covers partial approvals and the changes of `setTimeLimit` and `setAutomaticApproval` while requests are waiting. Eleven errors introduced on purpose in these paths are all detected, with three different seeds.
 
 | Contract | Lines | Branches | Functions |
 |---|---:|---:|---:|

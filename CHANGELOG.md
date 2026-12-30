@@ -31,6 +31,7 @@ The operator can create an approval which the token holder can not cancel. The r
 ### Added
 
 - `createTransferRequestWithLockedApproval` and `createTransferRequestWithLockedApprovalBatch`: until a deadline, the holder can not cancel the approval or create the request again. Meant for a burn, or the forced transfer of an ERC-3643 token
+- `changeLockDeadline`: changes the deadline of a locked approval, and reverts if a transfer has already used the approval
 - Status `LOCKED`, added at the end of the enum. The other statuses keep their value
 - Event `transferLocked`, errors `RequestLocked` and `InvalidDeadline`
 

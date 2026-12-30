@@ -57,9 +57,12 @@ stateDiagram-v2
     LOCKED --> EXECUTED: transfer
     LOCKED --> NONE: reset, or cancelled after the deadline
     LOCKED --> WAIT: new request after the deadline
+    LOCKED --> LOCKED: deadline changed by the operator
     DENIED --> NONE: reset by the operator
     EXECUTED --> WAIT: new request
 ```
+
+The effect of time, and the result of each action in each state, are in the [complete state machine](./doc/README.md#state-machine-with-the-effect-of-time).
 
 ### Options
 
@@ -92,7 +95,7 @@ By default, a mint and a burn also need an approval. See [Configuration](./doc/R
 | Mint and burn | Need an approval, unless the options authorize them | Always authorized |
 | Transfer performed by the operator | Only for a request of the token holder | Without a request |
 | Gasless (ERC-2771) | Yes | No |
-| Contract size (version with roles) | 14,981 bytes | 6,731 bytes |
+| Contract size (version with roles) | 15,281 bytes | 6,731 bytes |
 
 In both cases, a transfer performed by the operator requires an ERC-20 allowance from the token holder to the rule.
 
@@ -172,11 +175,11 @@ The static analysis of v0.3.0 gives no result which requires a change:
 | **Tool** | **Results** | **Report** |
 | :------- | :---------- | :--------- |
 | [Slither](https://github.com/crytic/slither) 0.11.6 | 1 High (false positive), 1 Medium (false positive), 12 Low, 18 Informational | [Report](./doc/security/audits/tools/v0.3.0/slither-report.md), [assessment](./doc/security/audits/tools/v0.3.0/slither-report-feedback.md) |
-| [Aderyn](https://github.com/Cyfrin/aderyn) 0.6.5 | 1 High (false positive), 7 Low | [Report](./doc/security/audits/tools/v0.3.0/aderyn-report.md), [assessment](./doc/security/audits/tools/v0.3.0/aderyn-report-feedback.md) |
+| [Aderyn](https://github.com/Cyfrin/aderyn) 0.6.5 | 2 High (false positives), 7 Low | [Report](./doc/security/audits/tools/v0.3.0/aderyn-report.md), [assessment](./doc/security/audits/tools/v0.3.0/aderyn-report-feedback.md) |
 
-A [code quality review](./doc/security/audits/tools/v0.2.0/CLAUDE_ANALYSIS.md) of v0.2.0 was made with Claude Code. It is not a security audit.
+A [code quality review](./doc/security/audits/tools/v0.3.0/CLAUDE_ANALYSIS.md) of v0.3.0 was made with Claude Code. It is not a security audit.
 
-The tests cover 97.9% of the lines and all the branches, see the [coverage report](./doc/coverage/coverage/index.html).
+The tests cover 98% of the lines and all the branches, see the [coverage report](./doc/coverage/coverage/index.html).
 
 To report a vulnerability, follow the [security policy of the CMTAT](https://github.com/CMTA/CMTAT/blob/master/SECURITY.md).
 

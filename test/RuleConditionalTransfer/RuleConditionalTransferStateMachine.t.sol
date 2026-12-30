@@ -143,6 +143,47 @@ contract RuleConditionalTransferStateMachineTest is Test, HelperContract {
         _check(Action.EXEMPT_TRANSFER, expected);
     }
 
+    /* ============ Partial approval ============ */
+    /// @dev Creates another request, already approved: the time limit to approve does not apply
+    function testPartialApprovalWhenItIsTooLateToApprove() public {
+        _reach(WAIT_LATE);
+        vm.startPrank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        vm.expectRevert(RuleConditionalTransfer_timeExceeded.selector);
+        ruleConditionalTransfer.approveTransferRequest(element, 0, true);
+        ruleConditionalTransfer.approveTransferRequest(element, VALUE - 1, true);
+        vm.stopPrank();
+        assertEq(uint256(_get().status), uint256(STATUS.DENIED));
+        TransferRequest memory partialRequest = ruleConditionalTransfer.getRequestTrade(ADDRESS1, ADDRESS2, VALUE - 1);
+        assertEq(uint256(partialRequest.status), uint256(STATUS.APPROVED));
+        assertEq(partialRequest.maxTime, block.timestamp + 30 days);
+        assertFalse(CMTAT_CONTRACT.canTransfer(ADDRESS1, ADDRESS2, VALUE));
+        assertTrue(CMTAT_CONTRACT.canTransfer(ADDRESS1, ADDRESS2, VALUE - 1));
+    }
+
+    /// @dev The refused request and the approved request are the same one
+    function testPartialApprovalOfTheWholeAmountWhenItIsTooLateToApprove() public {
+        _reach(WAIT_LATE);
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.approveTransferRequest(element, VALUE, true);
+        assertEq(uint256(_get().status), uint256(STATUS.APPROVED));
+        assertEq(_get().maxTime, block.timestamp + 30 days);
+        assertTrue(CMTAT_CONTRACT.canTransfer(ADDRESS1, ADDRESS2, VALUE));
+    }
+
+    /// @dev The holder already has the right to transfer the smaller amount: the partial approval adds no deadline
+    function testPartialApprovalOfAnAmountAlreadyApprovedAutomatically() public {
+        vm.prank(ADDRESS1);
+        ruleConditionalTransfer.createTransferRequest(ADDRESS2, VALUE - 1);
+        vm.warp(block.timestamp + AUTOMATIC_DELAY);
+        _perform(Action.REQUEST, 0, 0);
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.approveTransferRequest(element, VALUE - 1, true);
+        TransferRequest memory partialRequest = ruleConditionalTransfer.getRequestTrade(ADDRESS1, ADDRESS2, VALUE - 1);
+        assertEq(uint256(partialRequest.status), uint256(STATUS.APPROVED));
+        assertEq(partialRequest.maxTime, type(uint64).max);
+        assertEq(uint256(_get().status), uint256(STATUS.DENIED));
+    }
+
     /* ============ Utils ============ */
     function _next(STATUS status) internal pure returns (Expected memory) {
         return Expected(status, bytes4(0));
@@ -168,6 +209,8 @@ contract RuleConditionalTransferStateMachineTest is Test, HelperContract {
             string memory label = string.concat("state ", vm.toString(state));
             uint256 snapshot = vm.snapshotState();
             _reach(state);
+            // The new dates must differ from the previous ones. The state is still the same one day later
+            vm.warp(block.timestamp + 1 days);
             TransferRequest memory before = _get();
             uint256 balance = CMTAT_CONTRACT.balanceOf(ADDRESS2);
             bool isTransfer = action == Action.TRANSFER || action == Action.EXEMPT_TRANSFER;
@@ -182,6 +225,16 @@ contract RuleConditionalTransferStateMachineTest is Test, HelperContract {
                 assertEq(uint256(_get().status), uint256(next), label);
                 assertEq(CMTAT_CONTRACT.balanceOf(ADDRESS2), balance + (isTransfer ? VALUE : 0), label);
                 // The new state is never an expired one
+                if (next == STATUS.WAIT) {
+                    assertEq(_get().askTime, block.timestamp, label);
+                } else if (next == STATUS.LOCKED) {
+                    assertEq(_get().maxTime, block.timestamp + LOCK_DURATION, label);
+                } else if (next == STATUS.APPROVED) {
+                    // An automatic approval has no deadline, and keeps this advantage
+                    assertEq(
+                        _get().maxTime, state == WAIT_AUTOMATIC ? type(uint64).max : block.timestamp + 30 days, label
+                    );
+                }
                 assertEq(
                     CMTAT_CONTRACT.canTransfer(ADDRESS1, ADDRESS2, VALUE),
                     next == STATUS.APPROVED || next == STATUS.LOCKED,

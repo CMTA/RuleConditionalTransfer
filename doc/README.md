@@ -340,6 +340,8 @@ Once the delay has passed without an answer:
 
 A change of the option applies also to the existing requests: if it is deactivated, the requests which are still waiting can be refused again.
 
+If it is activated, or its delay shortened, each request waiting for longer than the new delay is approved immediately, even when it was too late for the operator to approve it. Refuse or reset the old requests which must not be executed before this change.
+
 The answers possible for a request with the status `WAIT`, with `approveTransferRequest` or `approveTransferRequestWithId`:
 
 ```mermaid
@@ -448,6 +450,7 @@ stateDiagram-v2
     LOCKED --> EXECUTED: transfer
     LOCKED --> NONE: reset, or cancelled after the deadline
     LOCKED --> WAIT: new request after the deadline
+    LOCKED --> LOCKED: deadline changed by the operator
     DENIED --> NONE: reset by the operator
     EXECUTED --> WAIT: new request
 ```
@@ -459,6 +462,77 @@ Three functions of the operator are not limited to the arrows above:
 - `resetRequestStatus` sets the status to `NONE`, whatever the previous status.
 
 A new request of the token holder with the status `WAIT` keeps this status, with a new delay. An approval which has expired keeps the status `APPROVED` or `LOCKED`, but the transfer is refused.
+
+#### State machine with the effect of time
+
+The status is only updated by a transaction. When a time limit passes, the status stays the same but the possible actions change. `WAIT`, `APPROVED` and `LOCKED` are therefore divided here into several states:
+
+```mermaid
+stateDiagram-v2
+    state "WAIT, can be approved" as W1
+    state "WAIT, too late to approve" as W2
+    state "WAIT, approved automatically" as W3
+    state "APPROVED, valid" as A1
+    state "APPROVED, expired" as A2
+    state "LOCKED, valid" as L1
+    state "LOCKED, expired" as L2
+    [*] --> W1: request by the token holder
+    [*] --> A1: created and approved by the operator
+    [*] --> L1: created and locked by the operator
+    W1 --> W2: time, timeLimitToApprove
+    W2 --> W3: time, automatic approval
+    W1 --> A1: approved by the operator
+    W1 --> DENIED: refused by the operator
+    W2 --> DENIED: refused by the operator
+    A1 --> A2: time, maxTime
+    L1 --> L2: time, deadline
+    L2 --> L1: changeLockDeadline
+    W3 --> EXECUTED: transfer
+    A1 --> EXECUTED: transfer
+    L1 --> EXECUTED: transfer
+```
+
+The diagram shows the usual path, with an automatic approval delay longer than `timeLimitToApprove`. With a shorter delay, a request goes directly from the first state to *approved automatically*. Without automatic approval, it stays *too late to approve*.
+
+An approval, a transfer and a lock are still valid at the exact second of their limit. The automatic approval starts at the exact second of its delay.
+
+The table gives the result of each action, for a transfer which calls the rule and needs an approval. *Approve* and *refuse* concern the whole amount. *No* means that the transaction reverts and changes nothing.
+
+| **State** | **Transfer** | **Holder: request** | **Holder: cancel** | **Operator: approve** | **Operator: refuse** |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| NONE | No | WAIT | No | No | No |
+| WAIT, can be approved | No | WAIT, new delay | NONE | APPROVED (1) | DENIED |
+| WAIT, too late to approve | No | WAIT, new delay | NONE | No | DENIED |
+| WAIT, approved automatically | EXECUTED | WAIT, new delay | NONE | No (2) | No |
+| APPROVED, valid | EXECUTED | WAIT | NONE | No | No |
+| APPROVED, expired | No | WAIT | NONE | No | No |
+| LOCKED, valid | EXECUTED | No | No | No | No |
+| LOCKED, expired | No | WAIT | NONE | No | No |
+| DENIED | No | No | No | No | No |
+| EXECUTED | No | WAIT | No | No | No |
+
+(1) `EXECUTED` if the [automatic transfer](#automatic-transfer-after-approval) is active, with a sufficient allowance and balance.
+
+(2) Possible if `timeLimitToApprove` has not passed yet, which requires an automatic approval delay no longer than this limit. The approval then has no deadline, and (1) applies too.
+
+A [partial approval](#partial-approval) refuses the initial request, then creates another one as `createTransferRequestWithApproval` does. It is therefore also possible when it is too late to approve.
+
+The other actions have the same result in almost every state:
+
+- `resetRequestStatus`: `NONE`, from every state, if the request has already been created;
+- `createTransferRequestWithLockedApproval`: `LOCKED`, from every state;
+- `createTransferRequestWithApproval`: `APPROVED`, from every state except `LOCKED` before its deadline;
+- `changeLockDeadline`: `LOCKED`, only from `LOCKED`, expired or not;
+- a transfer which does not need an approval (whitelist, mint or burn option): always authorized by this rule. The request becomes `EXECUTED` if it is `WAIT`, `APPROVED` or `LOCKED`, expired or not. Otherwise it does not change.
+
+`setTimeLimit` and `setAutomaticApproval` apply to the requests which are already waiting: a change of these options can move them from one state `WAIT` to another, in both directions.
+
+These properties follow from the table:
+
+- Without exemption, a transfer of a non-zero amount which calls the rule is possible only after an approval, explicit or automatic, and uses it: the same transfer needs a new approval. A [forced transfer](#forced-transfer) of the CMTAT does not call the rule, and leaves the approval open.
+- Before its deadline, only a transfer or the operator can end a locked approval.
+- `DENIED` is the only status which the token holder can never leave alone. A locked approval blocks them only until its deadline, which the operator chooses and can extend.
+- No request is blocked forever: the operator can reset it from every state.
 
 #### With the CMTAT
 
@@ -617,13 +691,13 @@ A batch reverts entirely if one of its requests can not be processed, for exampl
 
 ### Forced transfer
 
-The CMTAT does not call the rule for a `forcedTransfer`. An open request for the same `from`, `to` and `value` stays open: reset it with `resetRequestStatus` if it must not be used anymore.
+The CMTAT does not call the rule for a `forcedTransfer` or a `forcedBurn`. An open request for the same `from`, `to` and `value` stays open, a locked approval included: reset it with `resetRequestStatus` if it must not be used anymore.
 
 ### Locked approval
 
 A token holder can cancel an approved request, or lose the approval by creating the request again. This is a problem if the operation is imposed on them and the token asks the rule: a burn, or the forced transfer of an ERC-3643 token.
 
-`createTransferRequestWithLockedApproval(keyElement, deadline)` creates an approved request which the holder can not cancel or replace until `deadline` included. Only these events end the lock:
+`createTransferRequestWithLockedApproval(keyElement, deadline)` creates an approved request which the holder can not cancel or replace until `deadline` included, unless the operator changes it. Only these events end the lock:
 
 - the transfer, which uses the approval as usual;
 - `resetRequestStatus`, called by the operator;
@@ -631,13 +705,13 @@ A token holder can cancel an approved request, or lose the approval by creating 
 
 An ordinary approval of the same `from`, `to` and `value` reverts with `RequestLocked` until the deadline, also when it comes from a partial approval.
 
-To change the deadline, do not only create the locked approval again: if the transfer is made just before, the new approval authorizes a second one. Instead:
+To change the deadline, call `changeLockDeadline(requestId, deadline)`. Do not create the locked approval again: if the transfer has been made just before, the new approval authorizes a second one. `changeLockDeadline` reverts in this case, because the request is no longer `LOCKED`. It can also extend a lock after its deadline, as long as the holder has not cancelled the request or created it again.
 
-1. call `resetRequestStatus` and wait for the transaction;
-2. check that the rule has not emitted `transferProcessed` for this request since the lock. The status does not show it anymore after the reset;
-3. create the new locked approval.
+To release the holder immediately, or after a [forced transfer](#forced-transfer) which did not call the rule, call `resetRequestStatus` instead.
 
-A locked approval also replaces a refusal: after the deadline, the holder can create again a request which was `DENIED`, and it can then be approved automatically if this option is active. Refuse it again if needed.
+A locked approval also replaces an automatic approval, which had no deadline: after the deadline of the lock, the holder must create the request again.
+
+It also replaces a refusal: after the deadline, the holder can create again a request which was `DENIED`, and it can then be approved automatically if this option is active. Refuse it again if needed.
 
 `deadline` is a timestamp in seconds. It can not be in the past, or be `type(uint64).max` (no limit). `timeLimitToTransfer` and the automatic transfer do not apply.
 
@@ -684,6 +758,7 @@ The functions of a RuleEngine or a token (`transferred`, `created`, `destroyed`)
 | `approveTransferRequestWithId(requestId, isApproved)` | Approve or refuse a request identified by its id |
 | `createTransferRequestWithApproval(keyElement)` | Create a request already approved. The automatic transfer does not apply |
 | `createTransferRequestWithLockedApproval(keyElement, deadline)` | Create a request already approved, which the holder can not cancel or replace before the deadline. See [Locked approval](#locked-approval) |
+| `changeLockDeadline(requestId, deadline)` | Change the deadline of a locked approval. Reverts if the request is no longer `LOCKED` |
 | `resetRequestStatus(requestId)` | Set the status to `NONE` |
 | `approveTransferRequestBatch`, `approveTransferRequestBatchWithId`, `createTransferRequestWithApprovalBatch`, `createTransferRequestWithLockedApprovalBatch`, `resetRequestStatusBatch` | Batch versions |
 | `setIssuanceOptions`, `setTimeLimit`, `setAutomaticApproval`, `setAutomaticTransfer` | Change the [options](#optionsparameters) |
@@ -820,11 +895,11 @@ The static analysis of v0.3.0 gives no result which requires a change:
 | **Tool** | **Results** | **Report** |
 | :------- | :---------- | :--------- |
 | [Slither](https://github.com/crytic/slither) 0.11.6 | 1 High (false positive), 1 Medium (false positive), 12 Low, 18 Informational | [Report](./security/audits/tools/v0.3.0/slither-report.md), [assessment](./security/audits/tools/v0.3.0/slither-report-feedback.md) |
-| [Aderyn](https://github.com/Cyfrin/aderyn) 0.6.5 | 1 High (false positive), 7 Low | [Report](./security/audits/tools/v0.3.0/aderyn-report.md), [assessment](./security/audits/tools/v0.3.0/aderyn-report-feedback.md) |
+| [Aderyn](https://github.com/Cyfrin/aderyn) 0.6.5 | 2 High (false positives), 7 Low | [Report](./security/audits/tools/v0.3.0/aderyn-report.md), [assessment](./security/audits/tools/v0.3.0/aderyn-report-feedback.md) |
 
-A [code quality review](./security/audits/tools/v0.2.0/CLAUDE_ANALYSIS.md) of v0.2.0 was made with Claude Code. It is not a security audit.
+A [code quality review](./security/audits/tools/v0.3.0/CLAUDE_ANALYSIS.md) of v0.3.0 was made with Claude Code. It is not a security audit.
 
-The tests cover 97.9% of the lines and all the branches, see the [coverage report](./coverage/coverage/index.html).
+The tests cover 98% of the lines and all the branches, see the [coverage report](./coverage/coverage/index.html).
 
 To report a vulnerability, follow the [security policy of the CMTAT](https://github.com/CMTA/CMTAT/blob/master/SECURITY.md).
 

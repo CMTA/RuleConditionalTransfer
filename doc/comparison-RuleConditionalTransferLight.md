@@ -136,7 +136,7 @@ Measured with the settings of this repository: solc 0.8.39, optimizer with 200 r
 
 | **Runtime size (bytes)** | **Roles** | **`Ownable2Step`** |
 | :--- | ---: | ---: |
-| Full | 14,981 | 14,063 |
+| Full | 15,281 | 14,363 |
 | Light | 6,731 | 5,780 |
 | Light multi-token | 6,153 | 5,240 |
 
