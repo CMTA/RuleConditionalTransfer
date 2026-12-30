@@ -46,6 +46,7 @@ stateDiagram-v2
     [*] --> NONE
     NONE --> WAIT: request by the token holder
     NONE --> APPROVED: created and approved by the operator
+    NONE --> LOCKED: created and locked by the operator
     WAIT --> APPROVED: approved by the operator
     WAIT --> DENIED: refused by the operator
     WAIT --> EXECUTED: transfer, approved automatically or exempt
@@ -53,9 +54,15 @@ stateDiagram-v2
     APPROVED --> EXECUTED: transfer
     APPROVED --> WAIT: new request, approval lost
     APPROVED --> NONE: cancelled or reset
+    LOCKED --> EXECUTED: transfer
+    LOCKED --> NONE: reset, or cancelled after the deadline
+    LOCKED --> WAIT: new request after the deadline
+    LOCKED --> LOCKED: deadline changed by the operator
     DENIED --> NONE: reset by the operator
     EXECUTED --> WAIT: new request
 ```
+
+The effect of time, and the result of each action in each state, are in the [complete state machine](./doc/README.md#state-machine-with-the-effect-of-time).
 
 ### Options
 
@@ -88,7 +95,7 @@ By default, a mint and a burn also need an approval. See [Configuration](./doc/R
 | Mint and burn | Need an approval, unless the options authorize them | Always authorized |
 | Transfer performed by the operator | Only for a request of the token holder | Without a request |
 | Gasless (ERC-2771) | Yes | No |
-| Contract size (version with roles) | 14,112 bytes | 6,731 bytes |
+| Contract size (version with roles) | 15,281 bytes | 6,731 bytes |
 
 In both cases, a transfer performed by the operator requires an ERC-20 allowance from the token holder to the rule.
 
@@ -119,7 +126,7 @@ One rule serves only one token. Follow the [deployment steps](./doc/README.md#de
 
 | **RuleConditionalTransfer** | **CMTAT** | **RuleEngine** | **Rules** | **OpenZeppelin** |
 | :--- | :--- | :--- | :--- | :--- |
-| **v0.2.0** (current) | [v3.3.0](https://github.com/CMTA/CMTAT/releases/tag/v3.3.0), also tested with [v3.0.0](https://github.com/CMTA/CMTAT/releases/tag/v3.0.0) | [v3.0.0-rc7](https://github.com/CMTA/RuleEngine/releases/tag/v3.0.0-rc7) | [v0.7.0](https://github.com/CMTA/Rules/releases/tag/v0.7.0) | [v5.7.0](https://github.com/OpenZeppelin/openzeppelin-contracts/releases/tag/v5.7.0) |
+| **v0.3.0** (current), v0.2.0 | [v3.3.0](https://github.com/CMTA/CMTAT/releases/tag/v3.3.0), also tested with [v3.0.0](https://github.com/CMTA/CMTAT/releases/tag/v3.0.0) | [v3.0.0-rc7](https://github.com/CMTA/RuleEngine/releases/tag/v3.0.0-rc7) | [v0.7.0](https://github.com/CMTA/Rules/releases/tag/v0.7.0) | [v5.7.0](https://github.com/OpenZeppelin/openzeppelin-contracts/releases/tag/v5.7.0) |
 
 It is also tested with a real ERC-3643 token (T-REX 4.2.0-beta1), behind a RuleEngine. The complete token of T-REX v5 is not compatible with a RuleEngine. See [ERC-3643](./doc/README.md#erc-3643).
 
@@ -163,16 +170,16 @@ The other commands are in [TOOLCHAIN.md](./doc/TOOLCHAIN.md).
 
 > **Note:** This project has not undergone an audit and is provided as-is without any warranties.
 
-The static analysis of v0.2.0 gives no result which requires a change:
+The static analysis of v0.3.0 gives no result which requires a change:
 
 | **Tool** | **Results** | **Report** |
 | :------- | :---------- | :--------- |
-| [Slither](https://github.com/crytic/slither) 0.11.6 | 1 High (false positive), 1 Medium (false positive), 10 Low, 16 Informational | [Report](./doc/security/audits/tools/v0.2.0/slither-report.md), [assessment](./doc/security/audits/tools/v0.2.0/slither-report-feedback.md) |
-| [Aderyn](https://github.com/Cyfrin/aderyn) 0.6.5 | 1 High (false positive), 7 Low | [Report](./doc/security/audits/tools/v0.2.0/aderyn-report.md), [assessment](./doc/security/audits/tools/v0.2.0/aderyn-report-feedback.md) |
+| [Slither](https://github.com/crytic/slither) 0.11.6 | 1 High (false positive), 1 Medium (false positive), 12 Low, 18 Informational | [Report](./doc/security/audits/tools/v0.3.0/slither-report.md), [assessment](./doc/security/audits/tools/v0.3.0/slither-report-feedback.md) |
+| [Aderyn](https://github.com/Cyfrin/aderyn) 0.6.5 | 2 High (false positives), 7 Low | [Report](./doc/security/audits/tools/v0.3.0/aderyn-report.md), [assessment](./doc/security/audits/tools/v0.3.0/aderyn-report-feedback.md) |
 
-A [code quality review](./doc/security/audits/tools/v0.2.0/CLAUDE_ANALYSIS.md) was made with Claude Code. It is not a security audit.
+A [code quality review](./doc/security/audits/tools/v0.3.0/CLAUDE_ANALYSIS.md) of v0.3.0 was made with Claude Code. It is not a security audit.
 
-The tests cover 97.8% of the lines and all the branches, see the [coverage report](./doc/coverage/coverage/index.html).
+The tests cover 98% of the lines and all the branches, see the [coverage report](./doc/coverage/coverage/index.html).
 
 To report a vulnerability, follow the [security policy of the CMTAT](https://github.com/CMTA/CMTAT/blob/master/SECURITY.md).
 

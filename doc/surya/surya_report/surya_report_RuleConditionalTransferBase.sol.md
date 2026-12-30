@@ -5,7 +5,7 @@
 
 |  File Name  |  SHA-1 Hash  |
 |-------------|--------------|
-| ./abstract/RuleConditionalTransferBase.sol | 13b3e42a7254315e9dc8317e75045e1c581287bc |
+| ./abstract/RuleConditionalTransferBase.sol | 48ef3de2ab4b32cc3e3ba1758a520d88260071da |
 
 
 ### Contracts Description Table
@@ -40,6 +40,7 @@
 | └ | messageForTransferRestriction | Public ❗️ |   |NO❗️ |
 | └ | _transferred | Internal 🔒 | 🛑  | |
 | └ | _isApproved | Internal 🔒 |   | |
+| └ | _isOpen | Internal 🔒 |   | |
 | └ | _bindRuleEngine | Internal 🔒 | 🛑  | |
 | └ | _supportsRuleInterface | Internal 🔒 |   | |
 | └ | _authorizeTransferExecution | Internal 🔒 |   | |

@@ -31,7 +31,9 @@ abstract contract RuleConditionalTransferStorageTypes is
         WAIT,
         APPROVED,
         DENIED,
-        EXECUTED
+        EXECUTED,
+        // Approved by the operator, and protected from the token holder until `maxTime`
+        LOCKED
     }
 
     /* ============ Struct ============ */
@@ -109,6 +111,10 @@ abstract contract RuleConditionalTransferStorageTypes is
     error RuleConditionalTransfer_ZeroValueNotAllowed();
     /// @notice The automatic approval delay has passed without an answer: the request can no longer be refused.
     error RuleConditionalTransfer_AlreadyApprovedAutomatically();
+    /// @notice The approval is locked by the operator until its deadline. The holder can not change it before.
+    error RuleConditionalTransfer_RequestLocked(uint256 id);
+    /// @notice The deadline of a locked approval is in the past, or type(uint64).max which means no limit.
+    error RuleConditionalTransfer_InvalidDeadline(uint64 deadline);
     /* ==== Transfer === */
     /// @notice The transfer has no valid approved request.
     error RuleConditionalTransfer_InvalidTransfer(address rule, address from, address to, uint256 value, uint8 code);
@@ -133,6 +139,9 @@ abstract contract RuleConditionalTransferStorageTypes is
     event transferProcessed(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
     event transferWaiting(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
     event transferApproved(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
+    event transferLocked(
+        bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id, uint64 deadline
+    );
     event transferDenied(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
     event transferReset(bytes32 indexed key, address indexed from, address indexed to, uint256 value, uint256 id);
     /* ==== Configuration === */

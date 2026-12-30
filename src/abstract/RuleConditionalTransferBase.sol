@@ -38,7 +38,7 @@ import {RuleConditionalTransferOperator} from "./RuleConditionalTransferOperator
  * WARNING: a request is identified by `(from, to, value)`, without the token. Bind only one token, or a
  * RuleEngine which serves only one token; otherwise a request approved for a token can be consumed by another.
  * For the same reason, prefer a new rule to a rebinding. To rebind anyway: reset the requests which are WAIT
- * (they can be approved automatically) and APPROVED, remove both bindings and update the automatic transfer.
+ * (they can be approved automatically), APPROVED and LOCKED, remove both bindings and update the automatic transfer.
  */
 abstract contract RuleConditionalTransferBase is
     VersionModule,
@@ -82,7 +82,8 @@ abstract contract RuleConditionalTransferBase is
     /**
      * @notice Create a request of transfer for yourself
      * @dev Depending on the status of an existing request with the same recipient and value:
-     * WAIT => sets a new delay to approve; APPROVED => the approval is lost; DENIED => reverts
+     * WAIT => sets a new delay to approve; APPROVED => the approval is lost; DENIED => reverts;
+     * LOCKED => reverts until the deadline
      * @param to recipient of tokens
      * @param value amount of tokens to transfer
      */
@@ -91,6 +92,7 @@ abstract contract RuleConditionalTransferBase is
         bytes32 key = _registerRequest(TransferRequestKeyElement({from: from, to: to, value: value}));
         TransferRequest storage request = transferRequests[key];
         require(request.status != STATUS.DENIED, RuleConditionalTransfer_TransferDenied());
+        require(!_isLocked(request), RuleConditionalTransfer_RequestLocked(request.id));
         request.askTime = uint64(block.timestamp);
         request.maxTime = 0;
         request.status = STATUS.WAIT;
@@ -110,15 +112,15 @@ abstract contract RuleConditionalTransferBase is
 
     /**
      * @notice allow a token holder to cancel/reset his own request
+     * @dev Reverts if the operator has locked the approval, until its deadline
      */
     function cancelTransferRequest(uint256 requestId_) public virtual {
         _checkRequestId(requestId_);
         bytes32 key = IdToKey[requestId_];
         TransferRequest storage request = transferRequests[key];
         require(request.keyElement.from == _msgSender(), RuleConditionalTransfer_InvalidSender());
-        require(
-            request.status == STATUS.WAIT || request.status == STATUS.APPROVED, RuleConditionalTransfer_Wrong_Status()
-        );
+        require(!_isLocked(request), RuleConditionalTransfer_RequestLocked(requestId_));
+        require(_isOpen(request.status), RuleConditionalTransfer_Wrong_Status());
         _resetRequestStatus(key);
     }
 
@@ -385,8 +387,8 @@ abstract contract RuleConditionalTransferBase is
     /**
      * @dev Consumes the approved request, or reverts. No effect for:
      * - a zero value: anyone can perform such a transferFrom without allowance, see CMTAT's {IRuleEngine};
-     * - an exempt transfer without open request. An open request (WAIT or APPROVED) is executed, otherwise it
-     * could be used for a second transfer.
+     * - an exempt transfer without open request. An open request (WAIT, APPROVED or LOCKED) is executed,
+     * otherwise it could be used for a second transfer.
      */
     function _transferred(address from, address to, uint256 value) internal virtual {
         if (value == 0) {
@@ -394,8 +396,7 @@ abstract contract RuleConditionalTransferBase is
         }
         TransferRequest storage request = transferRequests[_requestKey(from, to, value)];
         if (_isExempt(from, to)) {
-            STATUS status = request.status;
-            if (status == STATUS.WAIT || status == STATUS.APPROVED) {
+            if (_isOpen(request.status)) {
                 _updateProcessedTransfer(request);
             }
             return;
@@ -412,10 +413,17 @@ abstract contract RuleConditionalTransferBase is
      * waiting for longer than the automatic approval delay, if this option is active
      */
     function _isApproved(TransferRequest storage request) internal view virtual returns (bool) {
-        if (request.status == STATUS.APPROVED) {
+        if (request.status == STATUS.APPROVED || request.status == STATUS.LOCKED) {
             return block.timestamp <= request.maxTime;
         }
         return _isAutomaticallyApproved(request);
+    }
+
+    /**
+     * @dev Returns true if the request can still lead to a transfer, now or after an approval
+     */
+    function _isOpen(STATUS status) internal pure virtual returns (bool) {
+        return status == STATUS.WAIT || status == STATUS.APPROVED || status == STATUS.LOCKED;
     }
 
     function _bindRuleEngine(address ruleEngine_) internal virtual {

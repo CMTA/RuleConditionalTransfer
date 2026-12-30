@@ -322,7 +322,7 @@ contract RuleConditionalTransferBindingTest is Test, HelperContract {
     }
 
     function testVersion() public view {
-        assertEq(ruleConditionalTransfer.version(), "0.2.0");
+        assertEq(ruleConditionalTransfer.version(), "0.3.0");
     }
 
     function testSupportsInterface() public view {

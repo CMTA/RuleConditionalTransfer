@@ -17,6 +17,7 @@ import {Token} from "TREXv5/token/Token.sol";
 // RuleEngine
 import {RuleEngine} from "RuleEngine/deployment/accessControl/RuleEngine.sol";
 import {IRule} from "RuleEngine/interfaces/IRule.sol";
+import {TokenBindingModuleInvariantStorage} from "RuleEngine/modules/library/TokenBindingModuleInvariantStorage.sol";
 // RuleConditionalTransfer
 import {RuleConditionalTransferStorageTypes} from "src/abstract/RuleConditionalTransferStorageTypes.sol";
 import {RuleConditionalTransfer} from "src/RuleConditionalTransfer.sol";
@@ -334,7 +335,7 @@ contract TREXv5BaseTokenTest is TREXv5CommonTest {
         RuleEngine other = new RuleEngine(ADMIN, address(0));
         token.setCompliance(address(other));
         vm.prank(ALICE);
-        vm.expectRevert();
+        vm.expectRevert(TokenBindingModuleInvariantStorage.TokenBinding_UnauthorizedCaller.selector);
         token.transfer(BOB, VALUE);
 
         vm.prank(ADMIN);
