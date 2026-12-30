@@ -60,6 +60,7 @@ This document is the full reference. The [README](../README.md) at the root of t
 - [Time Condition](#time-condition)
 - [FAQ](#faq)
 - [Security](#security)
+- [Formal verification](#formal-verification)
 - [References](#references)
 - [Development](#development)
 - [Intellectual property](#intellectual-property)
@@ -679,7 +680,7 @@ The rest of the transaction is performed inside the CMTAT.
 
 ### Partial approval
 
-The operator can approve a smaller amount than the one requested, with `approveTransferRequest` and `partialValue`. The initial request is denied, and a new request is created for `partialValue`, already approved. `timeLimitToApprove` and the automatic transfer do not apply to a partial approval.
+The operator can approve a smaller amount than the one requested, with `approveTransferRequest` and `partialValue`. The initial request is denied, and a new request is created for `partialValue`, already approved. `timeLimitToApprove` and the automatic transfer do not apply to a partial approval. This is also the case if `partialValue` is equal to the amount requested: use zero for a total approval.
 
 ### Amount of zero
 
@@ -899,9 +900,23 @@ The static analysis of v0.3.0 gives no result which requires a change:
 
 A [code quality review](./security/audits/tools/v0.3.0/CLAUDE_ANALYSIS.md) of v0.3.0 was made with Claude Code. It is not a security audit.
 
-The tests cover 98% of the lines and all the branches, see the [coverage report](./coverage/coverage/index.html).
+The tests cover 98% of the lines and all the branches, see the [coverage report](./coverage/coverage/index.html). The main properties are also proved, see [Formal verification](#formal-verification).
 
 To report a vulnerability, follow the [security policy of the CMTAT](https://github.com/CMTA/CMTAT/blob/master/SECURITY.md).
+
+## Formal verification
+
+The main properties of the rule are proved with [Halmos](https://github.com/a16z/halmos), for both versions of the contract. Contrary to a test, a proof covers all the accounts, amounts, dates and options at once. The main results are:
+
+- A transfer passes if and only if it has a valid approval or an exemption, and the views give the same answer.
+- Without an exemption, an approval is used only once, not after its deadline, and only by the bound token or the bound RuleEngine.
+- Only the operator can approve a request. The token holder can only create it or cancel it, and can not change a locked approval before its deadline.
+- Only the operator changes the options, and only the compliance manager or the owner changes the bindings.
+- Each function on a request passes under exact conditions, with the expected status and dates, and does not change the other requests.
+
+These proofs have limits: batches of two elements, a model of the token for the automatic transfer, and assumptions for the calls relayed by a forwarder. The CMTAT and the RuleEngine are not verified. They do not replace a security audit.
+
+The document [Formal verification](./formal-verification.md) lists each property, the assumptions, the limits and the commands to run the proofs.
 
 ## References
 

@@ -161,6 +161,7 @@ The other commands are in [TOOLCHAIN.md](./doc/TOOLCHAIN.md).
 | :-------- | :----------- |
 | Full reference | [doc/README.md](./doc/README.md) |
 | Comparison with the light rules of CMTA/Rules | [comparison-RuleConditionalTransferLight.md](./doc/comparison-RuleConditionalTransferLight.md) |
+| Formal verification: properties, assumptions and limits | [formal-verification.md](./doc/formal-verification.md) |
 | Restriction codes | [codelist.md](./doc/codelist.md) |
 | Tools and commands | [TOOLCHAIN.md](./doc/TOOLCHAIN.md) |
 | Release history | [CHANGELOG.md](./CHANGELOG.md) |
@@ -180,6 +181,8 @@ The static analysis of v0.3.0 gives no result which requires a change:
 A [code quality review](./doc/security/audits/tools/v0.3.0/CLAUDE_ANALYSIS.md) of v0.3.0 was made with Claude Code. It is not a security audit.
 
 The tests cover 98% of the lines and all the branches, see the [coverage report](./doc/coverage/coverage/index.html).
+
+The main properties of the rule are also proved with [Halmos](https://github.com/a16z/halmos), within the limits described in [Formal verification](./doc/formal-verification.md).
 
 To report a vulnerability, follow the [security policy of the CMTAT](https://github.com/CMTA/CMTAT/blob/master/SECURITY.md).
 
