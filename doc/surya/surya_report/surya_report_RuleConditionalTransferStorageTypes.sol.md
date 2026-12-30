@@ -5,7 +5,7 @@
 
 |  File Name  |  SHA-1 Hash  |
 |-------------|--------------|
-| ./abstract/RuleConditionalTransferStorageTypes.sol | fe4e37ea18ef596869275214281fcfaf193e961a |
+| ./abstract/RuleConditionalTransferStorageTypes.sol | 78ceb2b8adb3ae5170a2e0084abf679c90575abf |
 
 
 ### Contracts Description Table

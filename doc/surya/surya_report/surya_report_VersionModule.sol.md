@@ -5,7 +5,7 @@
 
 |  File Name  |  SHA-1 Hash  |
 |-------------|--------------|
-| ./modules/VersionModule.sol | 33b62bc5fe85a1379a6cab55530c6b1b16eddbea |
+| ./modules/VersionModule.sol | 95db9b72ebf4440fdb3847e765d4210dc8b675ee |
 
 
 ### Contracts Description Table
