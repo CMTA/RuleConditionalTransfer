@@ -1,6 +1,8 @@
 # Foundry
 out/
+out-erc3643/
 cache/
+cache-erc3643/
 broadcast/
 lcov.info
 /coverage/
