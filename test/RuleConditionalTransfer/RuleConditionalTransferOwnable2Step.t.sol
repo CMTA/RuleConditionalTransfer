@@ -33,7 +33,7 @@ contract RuleConditionalTransferOwnable2StepTest is Test, HelperContract {
         uint256[] memory ids = new uint256[](1);
         bool[] memory flags = new bool[](1);
         TransferRequestKeyElement[] memory keys = new TransferRequestKeyElement[](1);
-        bytes[] memory calls = new bytes[](19);
+        bytes[] memory calls = new bytes[](20);
         calls[0] = abi.encodeCall(rule.setConditionalWhitelist, (IAddressList(ZERO_ADDRESS)));
         calls[1] = abi.encodeCall(rule.setIssuanceOptions, (ISSUANCE(true, true)));
         calls[2] = abi.encodeCall(rule.setAutomaticTransfer, (AUTOMATIC_TRANSFER(true, IERC20(ATTACKER))));
@@ -53,6 +53,7 @@ contract RuleConditionalTransferOwnable2StepTest is Test, HelperContract {
         calls[16] = abi.encodeCall(rule.unbindRuleEngine, ());
         calls[17] = abi.encodeCall(rule.createTransferRequestWithLockedApproval, (keys[0], 1));
         calls[18] = abi.encodeCall(rule.createTransferRequestWithLockedApprovalBatch, (keys, 1));
+        calls[19] = abi.encodeCall(rule.changeLockDeadline, (0, 1));
         for (uint256 i = 0; i < calls.length; ++i) {
             vm.prank(ATTACKER);
             (bool ok, bytes memory ret) = address(rule).call(calls[i]);

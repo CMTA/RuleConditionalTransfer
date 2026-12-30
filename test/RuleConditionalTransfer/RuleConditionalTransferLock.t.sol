@@ -111,6 +111,28 @@ contract RuleConditionalTransferLockTest is Test, HelperContract {
         assertEq(burn.maxTime, DEADLINE);
     }
 
+    /// @notice The last one replaces the first one: a single transfer is authorized
+    function testCanLockTheSameRequestTwiceInABatch() public {
+        TransferRequestKeyElement[] memory elements = _elements();
+        elements[1] = elements[0];
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.createTransferRequestWithLockedApprovalBatch(elements, DEADLINE);
+        assertEq(ruleConditionalTransfer.requestId(), 1);
+        _transfer();
+        _expectRefusal();
+        _transfer();
+    }
+
+    function testInvalidElementCancelsTheWholeBatch() public {
+        TransferRequestKeyElement[] memory elements = _elements();
+        elements[1].value = 0;
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        vm.expectRevert(RuleConditionalTransfer_ZeroValueNotAllowed.selector);
+        ruleConditionalTransfer.createTransferRequestWithLockedApprovalBatch(elements, DEADLINE);
+        assertEq(ruleConditionalTransfer.requestId(), 0);
+        _assertStatus(STATUS.NONE);
+    }
+
     function testCannotLockAnEmptyBatch() public {
         vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
         vm.expectRevert(RuleConditionalTransfer_EmptyArray.selector);
@@ -194,6 +216,145 @@ contract RuleConditionalTransferLockTest is Test, HelperContract {
         _lock(DEADLINE);
         _assertLocked(DEADLINE);
         assertEq(ruleConditionalTransfer.requestId(), 1);
+    }
+
+    /* ============ Deadline ============ */
+    function _changeDeadline(uint64 deadline) internal {
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.changeLockDeadline(0, deadline);
+    }
+
+    function _expectWrongStatus() internal {
+        vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
+    }
+
+    function testOperatorCanChangeTheDeadline() public {
+        _lock(DEADLINE);
+        uint64[3] memory deadlines = [DEADLINE + 1 days, DEADLINE - 1 days, START];
+        for (uint256 i = 0; i < 3; ++i) {
+            vm.expectEmit(true, true, true, true, address(ruleConditionalTransfer));
+            emit transferLocked(key, ADDRESS1, ADDRESS2, VALUE, 0, deadlines[i]);
+            _changeDeadline(deadlines[i]);
+            _assertLocked(deadlines[i]);
+        }
+        // After the deadline, if the holder has not changed the request
+        vm.warp(DEADLINE);
+        _changeDeadline(DEADLINE + 1);
+        _transfer();
+        _assertStatus(STATUS.EXECUTED);
+    }
+
+    /// @notice The reason of this function: a second transfer is not authorized
+    function testCannotChangeTheDeadlineAfterTheExecution() public {
+        _lock(DEADLINE);
+        _transfer();
+        _expectWrongStatus();
+        _changeDeadline(DEADLINE + 1);
+        _expectRefusal();
+        _transfer();
+    }
+
+    function testCannotChangeTheDeadlineOfAnotherStatus() public {
+        // WAIT
+        _request();
+        _expectWrongStatus();
+        _changeDeadline(DEADLINE);
+        // DENIED
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.approveTransferRequest(element, 0, false);
+        _expectWrongStatus();
+        _changeDeadline(DEADLINE);
+        // APPROVED
+        _approve();
+        _expectWrongStatus();
+        _changeDeadline(DEADLINE);
+        // NONE: an expired lock cancelled by the holder
+        _lock(START);
+        vm.warp(START + 1);
+        vm.prank(ADDRESS1);
+        ruleConditionalTransfer.cancelTransferRequest(0);
+        _expectWrongStatus();
+        _changeDeadline(DEADLINE);
+    }
+
+    /// @notice The protection of the holder's request follows the new deadline
+    function testLockFollowsTheNewDeadline() public {
+        _lock(DEADLINE);
+        // Shorter
+        _changeDeadline(DEADLINE - 1 days);
+        vm.warp(DEADLINE - 1 days + 1);
+        uint256 snapshot = vm.snapshotState();
+        vm.prank(ADDRESS1);
+        ruleConditionalTransfer.cancelTransferRequest(0);
+        _assertStatus(STATUS.NONE);
+        vm.revertToState(snapshot);
+        // Longer, from an expired lock
+        _changeDeadline(DEADLINE + 1 days);
+        vm.warp(DEADLINE + 1 days);
+        _expectLocked();
+        vm.prank(ADDRESS1);
+        ruleConditionalTransfer.cancelTransferRequest(0);
+        _expectLocked();
+        _request();
+    }
+
+    function testCannotExtendAnExpiredLockReplacedByTheHolder() public {
+        _lock(START);
+        vm.warp(START + 1);
+        _request();
+        _expectWrongStatus();
+        _changeDeadline(DEADLINE);
+        _assertStatus(STATUS.WAIT);
+    }
+
+    /// @notice Known behavior: the CMTAT does not call the rule for a forced transfer, so the approval is not used
+    function testForcedTransferOfTheCMTATDoesNotUseALock() public {
+        _lock(DEADLINE);
+        vm.prank(DEFAULT_ADMIN_ADDRESS);
+        CMTAT_CONTRACT.forcedTransfer(ADDRESS1, ADDRESS2, VALUE);
+        _assertLocked(DEADLINE);
+        // The extension keeps the approval of another transfer
+        _changeDeadline(DEADLINE + 1);
+        uint256 snapshot = vm.snapshotState();
+        _transfer();
+        assertEq(CMTAT_CONTRACT.balanceOf(ADDRESS2), 2 * VALUE);
+        vm.revertToState(snapshot);
+        // The reset removes it
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.resetRequestStatus(0);
+        _expectRefusal();
+        _transfer();
+    }
+
+    function testCannotChangeToAnInvalidDeadline() public {
+        _lock(DEADLINE);
+        uint64[2] memory deadlines = [START - 1, type(uint64).max];
+        for (uint256 i = 0; i < 2; ++i) {
+            vm.expectRevert(abi.encodeWithSelector(RuleConditionalTransfer_InvalidDeadline.selector, deadlines[i]));
+            _changeDeadline(deadlines[i]);
+        }
+        _assertLocked(DEADLINE);
+    }
+
+    function testCannotChangeTheDeadlineOfAnInvalidId() public {
+        vm.expectRevert(RuleConditionalTransfer_InvalidId.selector);
+        _changeDeadline(DEADLINE);
+    }
+
+    function testOnlyTheOperatorCanChangeTheDeadline() public {
+        _lock(DEADLINE);
+        address[2] memory callers = [ATTACKER, ADDRESS1];
+        for (uint256 i = 0; i < 2; ++i) {
+            vm.expectRevert(
+                abi.encodeWithSelector(
+                    IAccessControl.AccessControlUnauthorizedAccount.selector,
+                    callers[i],
+                    RULE_CONDITIONAL_TRANSFER_OPERATOR_ROLE
+                )
+            );
+            vm.prank(callers[i]);
+            ruleConditionalTransfer.changeLockDeadline(0, DEADLINE + 1);
+        }
     }
 
     /* ============ Token holder ============ */
@@ -427,6 +588,26 @@ contract RuleConditionalTransferLockTest is Test, HelperContract {
         vm.prank(DEFAULT_ADMIN_ADDRESS);
         CMTAT_CONTRACT.burn(ADDRESS1, VALUE);
         assertEq(CMTAT_CONTRACT.balanceOf(ADDRESS1), BALANCE - VALUE);
+    }
+
+    function testLockAllowsOnlyOneMint() public {
+        element = TransferRequestKeyElement(ZERO_ADDRESS, ADDRESS2, VALUE);
+        _lock(DEADLINE);
+        vm.startPrank(DEFAULT_ADMIN_ADDRESS);
+        CMTAT_CONTRACT.mint(ADDRESS2, VALUE);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                RuleConditionalTransfer_InvalidTransfer.selector,
+                address(ruleConditionalTransfer),
+                ZERO_ADDRESS,
+                ADDRESS2,
+                VALUE,
+                CODE_TRANSFER_REQUEST_NOT_APPROVED
+            )
+        );
+        CMTAT_CONTRACT.mint(ADDRESS2, VALUE);
+        vm.stopPrank();
+        assertEq(CMTAT_CONTRACT.balanceOf(ADDRESS2), VALUE);
     }
 
     function testExemptTransferClosesALock() public {

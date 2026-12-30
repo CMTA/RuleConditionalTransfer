@@ -126,8 +126,8 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferStor
      * transfer of an ERC-3643 token. Replaces any previous status, a locked approval included.
      * WARNING: only the approval is protected. A holder who is not frozen can still make this exact transfer
      * themselves, or spend their balance with another authorized transfer: freeze the address before.
-     * WARNING: do not call it again to change a deadline without checking that the transfer has not been made in
-     * the meantime: it would authorize a second one. It also replaces a refusal: after the deadline, the holder
+     * WARNING: do not call it again to change a deadline, use {changeLockDeadline}: if the transfer has been made in
+     * the meantime, it would authorize a second one. It also replaces a refusal: after the deadline, the holder
      * can create the request again.
      * @param keyElement contains from, to, value
      * @param deadline last timestamp at which the transfer is possible. The option `timeLimitToTransfer` does
@@ -139,6 +139,22 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferStor
         onlyRuleOperator
     {
         _createTransferRequestWithLockedApproval(keyElement, deadline);
+    }
+
+    /**
+     * @notice change the deadline of a locked approval
+     * @dev Reverts if the request is no longer LOCKED, for example because a transfer has used the approval in the
+     * meantime. Possible after the deadline, as long as the token holder has not cancelled or replaced the request.
+     * WARNING: a forced transfer or burn which does not call the rule, as with a CMTAT, does not use the approval:
+     * reset the request instead.
+     * @param requestId_ id of the request
+     * @param deadline see {createTransferRequestWithLockedApproval}
+     */
+    function changeLockDeadline(uint256 requestId_, uint64 deadline) public virtual onlyRuleOperator {
+        _checkRequestId(requestId_);
+        bytes32 key = IdToKey[requestId_];
+        require(transferRequests[key].status == STATUS.LOCKED, RuleConditionalTransfer_Wrong_Status());
+        _setLocked(key, transferRequests[key].keyElement, deadline);
     }
 
     /**
@@ -287,18 +303,25 @@ abstract contract RuleConditionalTransferOperator is RuleConditionalTransferStor
     }
 
     /**
-     * @dev Overwrites the previous status of the request, whatever it is. A deadline without limit is refused, because
-     * the holder could never use this request again without the operator.
+     * @dev Overwrites the previous status of the request, whatever it is.
      */
     function _createTransferRequestWithLockedApproval(TransferRequestKeyElement memory keyElement_, uint64 deadline)
         internal
         virtual
     {
+        _setLocked(_registerRequest(keyElement_), keyElement_, deadline);
+    }
+
+    /**
+     * @dev Only function which writes the deadline of a lock. The caller must check the previous status, and that
+     * `key` is registered for `keyElement_`. A deadline without limit is refused, because the holder could never use
+     * this request again without the operator.
+     */
+    function _setLocked(bytes32 key, TransferRequestKeyElement memory keyElement_, uint64 deadline) internal virtual {
         require(
             deadline >= block.timestamp && deadline != type(uint64).max,
             RuleConditionalTransfer_InvalidDeadline(deadline)
         );
-        bytes32 key = _registerRequest(keyElement_);
         TransferRequest storage request = transferRequests[key];
         request.maxTime = deadline;
         request.status = STATUS.LOCKED;

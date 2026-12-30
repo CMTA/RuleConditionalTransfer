@@ -145,6 +145,24 @@ contract Handler is Test, HelperContract {
         _track(key);
     }
 
+    function changeLockDeadline(uint256 seed, uint256 duration) external {
+        if (keys.length == 0) {
+            return;
+        }
+        (TransferRequest memory r, bytes32 key) = _pickExisting(seed);
+        uint64 deadline = uint64(block.timestamp + bound(duration, 0, 60 days));
+        // An expired lock can be extended, until the holder changes the request
+        bool allowed = model[key].status == STATUS.LOCKED;
+        if (!allowed) {
+            vm.expectRevert(RuleConditionalTransfer_Wrong_Status.selector);
+        }
+        vm.prank(CONDITIONAL_TRANSFER_OPERATOR_ADDRESS);
+        ruleConditionalTransfer.changeLockDeadline(r.id, deadline);
+        if (allowed) {
+            model[key].deadline = deadline;
+        }
+    }
+
     function cancel(uint256 seed) external {
         if (keys.length == 0) {
             return;
@@ -316,7 +334,8 @@ contract RuleConditionalTransferInvariantTest is Test, HelperContract {
         ruleWhitelist.addAddress(ADDRESS1);
         ruleWhitelist.addAddress(ADDRESS2);
         handler = new Handler(CMTAT_CONTRACT, ruleConditionalTransfer, ruleWhitelist);
-        bytes4[] memory selectors = new bytes4[](10);
+        bytes4[] memory selectors = new bytes4[](11);
+        selectors[10] = Handler.changeLockDeadline.selector;
         selectors[9] = Handler.lock.selector;
         selectors[7] = Handler.toggleWhitelist.selector;
         selectors[8] = Handler.warpToLimit.selector;

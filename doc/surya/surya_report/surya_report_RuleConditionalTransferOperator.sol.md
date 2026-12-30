@@ -5,7 +5,7 @@
 
 |  File Name  |  SHA-1 Hash  |
 |-------------|--------------|
-| ./abstract/RuleConditionalTransferOperator.sol | 93a676b2e9497628aa4f9e3515c9a467be170716 |
+| ./abstract/RuleConditionalTransferOperator.sol | 9f5138185d20bf0aec4242b52148b5901b588abe |
 
 
 ### Contracts Description Table
@@ -23,6 +23,7 @@
 | └ | setAutomaticApproval | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | createTransferRequestWithApproval | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | createTransferRequestWithLockedApproval | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | changeLockDeadline | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | approveTransferRequest | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | approveTransferRequestWithId | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | resetRequestStatus | Public ❗️ | 🛑  | onlyRuleOperator |
@@ -36,6 +37,7 @@
 | └ | _approveTransferRequestKeyElement | Internal 🔒 | 🛑  | |
 | └ | _createTransferRequestWithApproval | Internal 🔒 | 🛑  | |
 | └ | _createTransferRequestWithLockedApproval | Internal 🔒 | 🛑  | |
+| └ | _setLocked | Internal 🔒 | 🛑  | |
 | └ | _registerRequest | Internal 🔒 | 🛑  | |
 | └ | _setApproved | Internal 🔒 | 🛑  | |
 | └ | _resetRequestStatus | Internal 🔒 | 🛑  | |

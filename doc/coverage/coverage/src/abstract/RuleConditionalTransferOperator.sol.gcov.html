@@ -4,7 +4,7 @@
 
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-  <title>LCOV - RuleConditionalTransfer v0.3.0 - src/abstract/RuleConditionalTransferOperator.sol</title>
+  <title>LCOV - lcov.info - src/abstract/RuleConditionalTransferOperator.sol</title>
   <link rel="stylesheet" type="text/css" href="../../gcov.css">
 </head>
 
@@ -28,20 +28,20 @@
           </tr>
           <tr>
             <td class="headerItem">Test:</td>
-            <td class="headerValue">RuleConditionalTransfer v0.3.0</td>
+            <td class="headerValue">lcov.info</td>
             <td></td>
             <td class="headerItem">Lines:</td>
-            <td class="headerCovTableEntry">139</td>
-            <td class="headerCovTableEntry">139</td>
+            <td class="headerCovTableEntry">145</td>
+            <td class="headerCovTableEntry">145</td>
             <td class="headerCovTableEntryHi">100.0 %</td>
           </tr>
           <tr>
             <td class="headerItem">Date:</td>
-            <td class="headerValue">2026-12-30 10:08:22</td>
+            <td class="headerValue">2026-12-30 10:40:23</td>
             <td></td>
             <td class="headerItem">Functions:</td>
-            <td class="headerCovTableEntry">32</td>
-            <td class="headerCovTableEntry">32</td>
+            <td class="headerCovTableEntry">34</td>
+            <td class="headerCovTableEntry">34</td>
             <td class="headerCovTableEntryHi">100.0 %</td>
           </tr>
           <tr>
@@ -49,8 +49,8 @@
             <td></td>
             <td></td>
             <td class="headerItem">Branches:</td>
-            <td class="headerCovTableEntry">48</td>
-            <td class="headerCovTableEntry">48</td>
+            <td class="headerCovTableEntry">50</td>
+            <td class="headerCovTableEntry">50</td>
             <td class="headerCovTableEntryHi">100.0 %</td>
           </tr>
           <tr><td><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
@@ -118,18 +118,18 @@
 <a name="47"><span class="lineNum">      47 </span>                :            :      * Whoever manages the whitelist can remove the need of an approval: trust them like the rule operator.</a>
 <a name="48"><span class="lineNum">      48 </span>                :            :      * @param newWhitelistConditionalTransfer the whitelist, or the zero address to remove it</a>
 <a name="49"><span class="lineNum">      49 </span>                :            :      */</a>
-<a name="50"><span class="lineNum">      50 </span>                :<span class="lineCov">        505 :     function setConditionalWhitelist(IAddressList newWhitelistConditionalTransfer) public virtual onlyRuleOperator {</span></a>
-<a name="51"><span class="lineNum">      51 </span>                :<span class="lineCov">        503 :         address list = address(newWhitelistConditionalTransfer);</span></a>
-<a name="52"><span class="lineNum">      52 </span>           [<span class="branchCov" title="Branch 0 was taken 263 times"> + </span>]:<span class="lineCov">        503 :         if (list != address(0)) {</span></a>
-<a name="53"><span class="lineNum">      53 </span>        [<span class="branchCov" title="Branch 0 was taken 5 times"> + </span><span class="branchCov" title="Branch 1 was taken 258 times"> + </span>]:<span class="lineCov">        263 :             require(</span></a>
+<a name="50"><span class="lineNum">      50 </span>                :<span class="lineCov">        408 :     function setConditionalWhitelist(IAddressList newWhitelistConditionalTransfer) public virtual onlyRuleOperator {</span></a>
+<a name="51"><span class="lineNum">      51 </span>                :<span class="lineCov">        406 :         address list = address(newWhitelistConditionalTransfer);</span></a>
+<a name="52"><span class="lineNum">      52 </span>           [<span class="branchCov" title="Branch 0 was taken 224 times"> + </span>]:<span class="lineCov">        406 :         if (list != address(0)) {</span></a>
+<a name="53"><span class="lineNum">      53 </span>        [<span class="branchCov" title="Branch 0 was taken 5 times"> + </span><span class="branchCov" title="Branch 1 was taken 219 times"> + </span>]:<span class="lineCov">        224 :             require(</span></a>
 <a name="54"><span class="lineNum">      54 </span>                :            :                 ERC165Checker.supportsInterface(list, AddressListInterfaceId.IADDRESS_LIST_INTERFACE_ID)</a>
 <a name="55"><span class="lineNum">      55 </span>                :            :                     &amp;&amp; ERC165Checker.supportsInterface(list, AddressListInterfaceId.IADDRESS_LIST_POLARITY_INTERFACE_ID)</a>
 <a name="56"><span class="lineNum">      56 </span>                :            :                     &amp;&amp; IAddressListPolarity(list).isAllowList(),</a>
 <a name="57"><span class="lineNum">      57 </span>                :            :                 RuleConditionalTransfer_InvalidWhitelist(list)</a>
 <a name="58"><span class="lineNum">      58 </span>                :            :             );</a>
 <a name="59"><span class="lineNum">      59 </span>                :            :         }</a>
-<a name="60"><span class="lineNum">      60 </span>                :<span class="lineCov">        498 :         whitelistConditionalTransfer = newWhitelistConditionalTransfer;</span></a>
-<a name="61"><span class="lineNum">      61 </span>                :<span class="lineCov">        498 :         emit WhitelistConditionalTransfer(newWhitelistConditionalTransfer);</span></a>
+<a name="60"><span class="lineNum">      60 </span>                :<span class="lineCov">        401 :         whitelistConditionalTransfer = newWhitelistConditionalTransfer;</span></a>
+<a name="61"><span class="lineNum">      61 </span>                :<span class="lineCov">        401 :         emit WhitelistConditionalTransfer(newWhitelistConditionalTransfer);</span></a>
 <a name="62"><span class="lineNum">      62 </span>                :            :     }</a>
 <a name="63"><span class="lineNum">      63 </span>                :            : </a>
 <a name="64"><span class="lineNum">      64 </span>                :            :     /**</a>
@@ -182,12 +182,12 @@
 <a name="111"><span class="lineNum">     111 </span>                :            :      * @dev The token holder can cancel or replace it, see {createTransferRequestWithLockedApproval}.</a>
 <a name="112"><span class="lineNum">     112 </span>                :            :      * Reverts if the request has a locked approval, until its deadline.</a>
 <a name="113"><span class="lineNum">     113 </span>                :            :      */</a>
-<a name="114"><span class="lineNum">     114 </span>                :<span class="lineCov">        535 :     function createTransferRequestWithApproval(TransferRequestKeyElement calldata keyElement)</span></a>
+<a name="114"><span class="lineNum">     114 </span>                :<span class="lineCov">        448 :     function createTransferRequestWithApproval(TransferRequestKeyElement calldata keyElement)</span></a>
 <a name="115"><span class="lineNum">     115 </span>                :            :         public</a>
 <a name="116"><span class="lineNum">     116 </span>                :            :         virtual</a>
 <a name="117"><span class="lineNum">     117 </span>                :            :         onlyRuleOperator</a>
 <a name="118"><span class="lineNum">     118 </span>                :            :     {</a>
-<a name="119"><span class="lineNum">     119 </span>                :<span class="lineCov">        532 :         _createTransferRequestWithApproval(keyElement);</span></a>
+<a name="119"><span class="lineNum">     119 </span>                :<span class="lineCov">        445 :         _createTransferRequestWithApproval(keyElement);</span></a>
 <a name="120"><span class="lineNum">     120 </span>                :            :     }</a>
 <a name="121"><span class="lineNum">     121 </span>                :            : </a>
 <a name="122"><span class="lineNum">     122 </span>                :            :     /**</a>
@@ -197,328 +197,351 @@
 <a name="126"><span class="lineNum">     126 </span>                :            :      * transfer of an ERC-3643 token. Replaces any previous status, a locked approval included.</a>
 <a name="127"><span class="lineNum">     127 </span>                :            :      * WARNING: only the approval is protected. A holder who is not frozen can still make this exact transfer</a>
 <a name="128"><span class="lineNum">     128 </span>                :            :      * themselves, or spend their balance with another authorized transfer: freeze the address before.</a>
-<a name="129"><span class="lineNum">     129 </span>                :            :      * WARNING: do not call it again to change a deadline without checking that the transfer has not been made in</a>
-<a name="130"><span class="lineNum">     130 </span>                :            :      * the meantime: it would authorize a second one. It also replaces a refusal: after the deadline, the holder</a>
+<a name="129"><span class="lineNum">     129 </span>                :            :      * WARNING: do not call it again to change a deadline, use {changeLockDeadline}: if the transfer has been made in</a>
+<a name="130"><span class="lineNum">     130 </span>                :            :      * the meantime, it would authorize a second one. It also replaces a refusal: after the deadline, the holder</a>
 <a name="131"><span class="lineNum">     131 </span>                :            :      * can create the request again.</a>
 <a name="132"><span class="lineNum">     132 </span>                :            :      * @param keyElement contains from, to, value</a>
 <a name="133"><span class="lineNum">     133 </span>                :            :      * @param deadline last timestamp at which the transfer is possible. The option `timeLimitToTransfer` does</a>
 <a name="134"><span class="lineNum">     134 </span>                :            :      * not apply.</a>
 <a name="135"><span class="lineNum">     135 </span>                :            :      */</a>
-<a name="136"><span class="lineNum">     136 </span>                :<span class="lineCov">       1007 :     function createTransferRequestWithLockedApproval(TransferRequestKeyElement calldata keyElement, uint64 deadline)</span></a>
+<a name="136"><span class="lineNum">     136 </span>                :<span class="lineCov">        926 :     function createTransferRequestWithLockedApproval(TransferRequestKeyElement calldata keyElement, uint64 deadline)</span></a>
 <a name="137"><span class="lineNum">     137 </span>                :            :         public</a>
 <a name="138"><span class="lineNum">     138 </span>                :            :         virtual</a>
 <a name="139"><span class="lineNum">     139 </span>                :            :         onlyRuleOperator</a>
 <a name="140"><span class="lineNum">     140 </span>                :            :     {</a>
-<a name="141"><span class="lineNum">     141 </span>                :<span class="lineCov">       1004 :         _createTransferRequestWithLockedApproval(keyElement, deadline);</span></a>
+<a name="141"><span class="lineNum">     141 </span>                :<span class="lineCov">        923 :         _createTransferRequestWithLockedApproval(keyElement, deadline);</span></a>
 <a name="142"><span class="lineNum">     142 </span>                :            :     }</a>
 <a name="143"><span class="lineNum">     143 </span>                :            : </a>
 <a name="144"><span class="lineNum">     144 </span>                :            :     /**</a>
-<a name="145"><span class="lineNum">     145 </span>                :            :      * @notice approve a transferRequest</a>
-<a name="146"><span class="lineNum">     146 </span>                :            :      * @param keyElement contains from, to, value</a>
-<a name="147"><span class="lineNum">     147 </span>                :            :      * @param partialValue amount approved. Put 0 if all the amount specified by value is approved.</a>
-<a name="148"><span class="lineNum">     148 </span>                :            :      * @param isApproved approved (true) or refused (false). Put true if you use partialApproval</a>
-<a name="149"><span class="lineNum">     149 </span>                :            :      * @dev With a partial approval, the initial request is refused and a new request is created, already</a>
-<a name="150"><span class="lineNum">     150 </span>                :            :      * approved. {TIME_LIMIT} `timeLimitToApprove` and the automatic transfer do not apply to it.</a>
-<a name="151"><span class="lineNum">     151 </span>                :            :      */</a>
-<a name="152"><span class="lineNum">     152 </span>                :<span class="lineCov">       1128 :     function approveTransferRequest(</span></a>
-<a name="153"><span class="lineNum">     153 </span>                :            :         TransferRequestKeyElement calldata keyElement,</a>
-<a name="154"><span class="lineNum">     154 </span>                :            :         uint256 partialValue,</a>
-<a name="155"><span class="lineNum">     155 </span>                :            :         bool isApproved</a>
-<a name="156"><span class="lineNum">     156 </span>                :            :     ) public virtual onlyRuleOperator {</a>
-<a name="157"><span class="lineNum">     157 </span>                :<span class="lineCov">       1126 :         _approveTransferRequestKeyElement(keyElement, partialValue, isApproved);</span></a>
+<a name="145"><span class="lineNum">     145 </span>                :            :      * @notice change the deadline of a locked approval</a>
+<a name="146"><span class="lineNum">     146 </span>                :            :      * @dev Reverts if the request is no longer LOCKED, for example because a transfer has used the approval in the</a>
+<a name="147"><span class="lineNum">     147 </span>                :            :      * meantime. Possible after the deadline, as long as the token holder has not cancelled or replaced the request.</a>
+<a name="148"><span class="lineNum">     148 </span>                :            :      * WARNING: a forced transfer or burn which does not call the rule, as with a CMTAT, does not use the approval:</a>
+<a name="149"><span class="lineNum">     149 </span>                :            :      * reset the request instead.</a>
+<a name="150"><span class="lineNum">     150 </span>                :            :      * @param requestId_ id of the request</a>
+<a name="151"><span class="lineNum">     151 </span>                :            :      * @param deadline see {createTransferRequestWithLockedApproval}</a>
+<a name="152"><span class="lineNum">     152 </span>                :            :      */</a>
+<a name="153"><span class="lineNum">     153 </span>                :<span class="lineCov">        417 :     function changeLockDeadline(uint256 requestId_, uint64 deadline) public virtual onlyRuleOperator {</span></a>
+<a name="154"><span class="lineNum">     154 </span>                :<span class="lineCov">        414 :         _checkRequestId(requestId_);</span></a>
+<a name="155"><span class="lineNum">     155 </span>                :<span class="lineCov">        413 :         bytes32 key = IdToKey[requestId_];</span></a>
+<a name="156"><span class="lineNum">     156 </span>        [<span class="branchCov" title="Branch 0 was taken 313 times"> + </span><span class="branchCov" title="Branch 1 was taken 100 times"> + </span>]:<span class="lineCov">        413 :         require(transferRequests[key].status == STATUS.LOCKED, RuleConditionalTransfer_Wrong_Status());</span></a>
+<a name="157"><span class="lineNum">     157 </span>                :<span class="lineCov">        100 :         _setLocked(key, transferRequests[key].keyElement, deadline);</span></a>
 <a name="158"><span class="lineNum">     158 </span>                :            :     }</a>
 <a name="159"><span class="lineNum">     159 </span>                :            : </a>
 <a name="160"><span class="lineNum">     160 </span>                :            :     /**</a>
-<a name="161"><span class="lineNum">     161 </span>                :            :      * @notice approve a transferRequest by using its id</a>
-<a name="162"><span class="lineNum">     162 </span>                :            :      */</a>
-<a name="163"><span class="lineNum">     163 </span>                :<span class="lineCov">        590 :     function approveTransferRequestWithId(uint256 requestId_, bool isApproved) public virtual onlyRuleOperator {</span></a>
-<a name="164"><span class="lineNum">     164 </span>                :<span class="lineCov">        588 :         _approveTransferRequestWithId(requestId_, isApproved);</span></a>
-<a name="165"><span class="lineNum">     165 </span>                :            :     }</a>
-<a name="166"><span class="lineNum">     166 </span>                :            : </a>
-<a name="167"><span class="lineNum">     167 </span>                :            :     /**</a>
-<a name="168"><span class="lineNum">     168 </span>                :            :      * @notice reset to None the status of a request, a locked approval included</a>
-<a name="169"><span class="lineNum">     169 </span>                :            :      */</a>
-<a name="170"><span class="lineNum">     170 </span>                :<span class="lineCov">        513 :     function resetRequestStatus(uint256 requestId_) public virtual onlyRuleOperator {</span></a>
-<a name="171"><span class="lineNum">     171 </span>                :<span class="lineCov">        511 :         _resetRequestStatusWithId(requestId_);</span></a>
-<a name="172"><span class="lineNum">     172 </span>                :            :     }</a>
-<a name="173"><span class="lineNum">     173 </span>                :            : </a>
-<a name="174"><span class="lineNum">     174 </span>                :            :     /* ============ Batch function ============ */</a>
-<a name="175"><span class="lineNum">     175 </span>                :            :     /**</a>
-<a name="176"><span class="lineNum">     176 </span>                :            :      * @notice Batch version of {approveTransferRequestWithId}. Override {_approveTransferRequestWithId} to change both</a>
-<a name="177"><span class="lineNum">     177 </span>                :            :      */</a>
-<a name="178"><span class="lineNum">     178 </span>                :<span class="lineCov">         13 :     function approveTransferRequestBatchWithId(uint256[] calldata requestIds, bool[] calldata isApproved)</span></a>
-<a name="179"><span class="lineNum">     179 </span>                :            :         public</a>
-<a name="180"><span class="lineNum">     180 </span>                :            :         virtual</a>
-<a name="181"><span class="lineNum">     181 </span>                :            :         onlyRuleOperator</a>
-<a name="182"><span class="lineNum">     182 </span>                :            :     {</a>
-<a name="183"><span class="lineNum">     183 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 10 times"> + </span>]:<span class="lineCov">         11 :         require(requestIds.length != 0, RuleConditionalTransfer_EmptyArray());</span></a>
-<a name="184"><span class="lineNum">     184 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 9 times"> + </span>]:<span class="lineCov">         10 :         require(requestIds.length == isApproved.length, RuleConditionalTransfer_InvalidLengthArray());</span></a>
-<a name="185"><span class="lineNum">     185 </span>                :<span class="lineCov">         22 :         for (uint256 i = 0; i &lt; requestIds.length; ++i) {</span></a>
-<a name="186"><span class="lineNum">     186 </span>                :<span class="lineCov">         20 :             _approveTransferRequestWithId(requestIds[i], isApproved[i]);</span></a>
-<a name="187"><span class="lineNum">     187 </span>                :            :         }</a>
+<a name="161"><span class="lineNum">     161 </span>                :            :      * @notice approve a transferRequest</a>
+<a name="162"><span class="lineNum">     162 </span>                :            :      * @param keyElement contains from, to, value</a>
+<a name="163"><span class="lineNum">     163 </span>                :            :      * @param partialValue amount approved. Put 0 if all the amount specified by value is approved.</a>
+<a name="164"><span class="lineNum">     164 </span>                :            :      * @param isApproved approved (true) or refused (false). Put true if you use partialApproval</a>
+<a name="165"><span class="lineNum">     165 </span>                :            :      * @dev With a partial approval, the initial request is refused and a new request is created, already</a>
+<a name="166"><span class="lineNum">     166 </span>                :            :      * approved. {TIME_LIMIT} `timeLimitToApprove` and the automatic transfer do not apply to it.</a>
+<a name="167"><span class="lineNum">     167 </span>                :            :      */</a>
+<a name="168"><span class="lineNum">     168 </span>                :<span class="lineCov">       1129 :     function approveTransferRequest(</span></a>
+<a name="169"><span class="lineNum">     169 </span>                :            :         TransferRequestKeyElement calldata keyElement,</a>
+<a name="170"><span class="lineNum">     170 </span>                :            :         uint256 partialValue,</a>
+<a name="171"><span class="lineNum">     171 </span>                :            :         bool isApproved</a>
+<a name="172"><span class="lineNum">     172 </span>                :            :     ) public virtual onlyRuleOperator {</a>
+<a name="173"><span class="lineNum">     173 </span>                :<span class="lineCov">       1127 :         _approveTransferRequestKeyElement(keyElement, partialValue, isApproved);</span></a>
+<a name="174"><span class="lineNum">     174 </span>                :            :     }</a>
+<a name="175"><span class="lineNum">     175 </span>                :            : </a>
+<a name="176"><span class="lineNum">     176 </span>                :            :     /**</a>
+<a name="177"><span class="lineNum">     177 </span>                :            :      * @notice approve a transferRequest by using its id</a>
+<a name="178"><span class="lineNum">     178 </span>                :            :      */</a>
+<a name="179"><span class="lineNum">     179 </span>                :<span class="lineCov">        590 :     function approveTransferRequestWithId(uint256 requestId_, bool isApproved) public virtual onlyRuleOperator {</span></a>
+<a name="180"><span class="lineNum">     180 </span>                :<span class="lineCov">        588 :         _approveTransferRequestWithId(requestId_, isApproved);</span></a>
+<a name="181"><span class="lineNum">     181 </span>                :            :     }</a>
+<a name="182"><span class="lineNum">     182 </span>                :            : </a>
+<a name="183"><span class="lineNum">     183 </span>                :            :     /**</a>
+<a name="184"><span class="lineNum">     184 </span>                :            :      * @notice reset to None the status of a request, a locked approval included</a>
+<a name="185"><span class="lineNum">     185 </span>                :            :      */</a>
+<a name="186"><span class="lineNum">     186 </span>                :<span class="lineCov">        459 :     function resetRequestStatus(uint256 requestId_) public virtual onlyRuleOperator {</span></a>
+<a name="187"><span class="lineNum">     187 </span>                :<span class="lineCov">        457 :         _resetRequestStatusWithId(requestId_);</span></a>
 <a name="188"><span class="lineNum">     188 </span>                :            :     }</a>
 <a name="189"><span class="lineNum">     189 </span>                :            : </a>
-<a name="190"><span class="lineNum">     190 </span>                :            :     /**</a>
-<a name="191"><span class="lineNum">     191 </span>                :            :      * @notice Batch version of {approveTransferRequest}</a>
-<a name="192"><span class="lineNum">     192 </span>                :            :      */</a>
-<a name="193"><span class="lineNum">     193 </span>                :<span class="lineCov">          8 :     function approveTransferRequestBatch(</span></a>
-<a name="194"><span class="lineNum">     194 </span>                :            :         TransferRequestKeyElement[] calldata keyElements,</a>
-<a name="195"><span class="lineNum">     195 </span>                :            :         uint256[] calldata partialValues,</a>
-<a name="196"><span class="lineNum">     196 </span>                :            :         bool[] calldata isApproved</a>
-<a name="197"><span class="lineNum">     197 </span>                :            :     ) public virtual onlyRuleOperator {</a>
-<a name="198"><span class="lineNum">     198 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 5 times"> + </span>]:<span class="lineCov">          6 :         require(keyElements.length != 0, RuleConditionalTransfer_EmptyArray());</span></a>
-<a name="199"><span class="lineNum">     199 </span>        [<span class="branchCov" title="Branch 0 was taken 3 times"> + </span><span class="branchCov" title="Branch 1 was taken 2 times"> + </span>]:<span class="lineCov">          5 :         require(</span></a>
-<a name="200"><span class="lineNum">     200 </span>                :            :             keyElements.length == partialValues.length &amp;&amp; partialValues.length == isApproved.length,</a>
-<a name="201"><span class="lineNum">     201 </span>                :            :             RuleConditionalTransfer_InvalidLengthArray()</a>
-<a name="202"><span class="lineNum">     202 </span>                :            :         );</a>
-<a name="203"><span class="lineNum">     203 </span>                :<span class="lineCov">         11 :         for (uint256 i = 0; i &lt; keyElements.length; ++i) {</span></a>
-<a name="204"><span class="lineNum">     204 </span>                :<span class="lineCov">          9 :             _approveTransferRequestKeyElement(keyElements[i], partialValues[i], isApproved[i]);</span></a>
-<a name="205"><span class="lineNum">     205 </span>                :            :         }</a>
-<a name="206"><span class="lineNum">     206 </span>                :            :     }</a>
-<a name="207"><span class="lineNum">     207 </span>                :            : </a>
-<a name="208"><span class="lineNum">     208 </span>                :            :     /**</a>
-<a name="209"><span class="lineNum">     209 </span>                :            :      * @notice Batch version of {createTransferRequestWithApproval}</a>
-<a name="210"><span class="lineNum">     210 </span>                :            :      */</a>
-<a name="211"><span class="lineNum">     211 </span>                :<span class="lineCov">          5 :     function createTransferRequestWithApprovalBatch(TransferRequestKeyElement[] calldata keyElements)</span></a>
-<a name="212"><span class="lineNum">     212 </span>                :            :         public</a>
-<a name="213"><span class="lineNum">     213 </span>                :            :         virtual</a>
-<a name="214"><span class="lineNum">     214 </span>                :            :         onlyRuleOperator</a>
-<a name="215"><span class="lineNum">     215 </span>                :            :     {</a>
-<a name="216"><span class="lineNum">     216 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 2 times"> + </span>]:<span class="lineCov">          3 :         require(keyElements.length != 0, RuleConditionalTransfer_EmptyArray());</span></a>
-<a name="217"><span class="lineNum">     217 </span>                :<span class="lineCov">          6 :         for (uint256 i = 0; i &lt; keyElements.length; ++i) {</span></a>
-<a name="218"><span class="lineNum">     218 </span>                :<span class="lineCov">          5 :             _createTransferRequestWithApproval(keyElements[i]);</span></a>
-<a name="219"><span class="lineNum">     219 </span>                :            :         }</a>
-<a name="220"><span class="lineNum">     220 </span>                :            :     }</a>
-<a name="221"><span class="lineNum">     221 </span>                :            : </a>
-<a name="222"><span class="lineNum">     222 </span>                :            :     /**</a>
-<a name="223"><span class="lineNum">     223 </span>                :            :      * @notice Batch version of {createTransferRequestWithLockedApproval}, with the same deadline for all</a>
-<a name="224"><span class="lineNum">     224 </span>                :            :      */</a>
-<a name="225"><span class="lineNum">     225 </span>                :<span class="lineCov">          5 :     function createTransferRequestWithLockedApprovalBatch(</span></a>
-<a name="226"><span class="lineNum">     226 </span>                :            :         TransferRequestKeyElement[] calldata keyElements,</a>
-<a name="227"><span class="lineNum">     227 </span>                :            :         uint64 deadline</a>
-<a name="228"><span class="lineNum">     228 </span>                :            :     ) public virtual onlyRuleOperator {</a>
-<a name="229"><span class="lineNum">     229 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 1 time"> + </span>]:<span class="lineCov">          2 :         require(keyElements.length != 0, RuleConditionalTransfer_EmptyArray());</span></a>
-<a name="230"><span class="lineNum">     230 </span>                :<span class="lineCov">          3 :         for (uint256 i = 0; i &lt; keyElements.length; ++i) {</span></a>
-<a name="231"><span class="lineNum">     231 </span>                :<span class="lineCov">          2 :             _createTransferRequestWithLockedApproval(keyElements[i], deadline);</span></a>
-<a name="232"><span class="lineNum">     232 </span>                :            :         }</a>
-<a name="233"><span class="lineNum">     233 </span>                :            :     }</a>
-<a name="234"><span class="lineNum">     234 </span>                :            : </a>
-<a name="235"><span class="lineNum">     235 </span>                :            :     /**</a>
-<a name="236"><span class="lineNum">     236 </span>                :            :      * @notice Batch version of {resetRequestStatus}. Override {_resetRequestStatusWithId} to change both</a>
-<a name="237"><span class="lineNum">     237 </span>                :            :      */</a>
-<a name="238"><span class="lineNum">     238 </span>                :<span class="lineCov">          5 :     function resetRequestStatusBatch(uint256[] calldata requestIds) public virtual onlyRuleOperator {</span></a>
-<a name="239"><span class="lineNum">     239 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 2 times"> + </span>]:<span class="lineCov">          3 :         require(requestIds.length != 0, RuleConditionalTransfer_EmptyArray());</span></a>
-<a name="240"><span class="lineNum">     240 </span>                :<span class="lineCov">          5 :         for (uint256 i = 0; i &lt; requestIds.length; ++i) {</span></a>
-<a name="241"><span class="lineNum">     241 </span>                :<span class="lineCov">          4 :             _resetRequestStatusWithId(requestIds[i]);</span></a>
-<a name="242"><span class="lineNum">     242 </span>                :            :         }</a>
-<a name="243"><span class="lineNum">     243 </span>                :            :     }</a>
-<a name="244"><span class="lineNum">     244 </span>                :            : </a>
-<a name="245"><span class="lineNum">     245 </span>                :            :     /*//////////////////////////////////////////////////////////////</a>
-<a name="246"><span class="lineNum">     246 </span>                :            :                             INTERNAL FUNCTIONS</a>
-<a name="247"><span class="lineNum">     247 </span>                :            :     //////////////////////////////////////////////////////////////*/</a>
-<a name="248"><span class="lineNum">     248 </span>                :            : </a>
-<a name="249"><span class="lineNum">     249 </span>                :<span class="lineCov">        608 :     function _approveTransferRequestWithId(uint256 requestId_, bool isApproved) internal virtual {</span></a>
-<a name="250"><span class="lineNum">     250 </span>                :<span class="lineCov">        608 :         _checkRequestId(requestId_);</span></a>
-<a name="251"><span class="lineNum">     251 </span>                :<span class="lineCov">        604 :         _approveRequest(IdToKey[requestId_], isApproved);</span></a>
-<a name="252"><span class="lineNum">     252 </span>                :            :     }</a>
-<a name="253"><span class="lineNum">     253 </span>                :            : </a>
-<a name="254"><span class="lineNum">     254 </span>                :<span class="lineCov">        515 :     function _resetRequestStatusWithId(uint256 requestId_) internal virtual {</span></a>
-<a name="255"><span class="lineNum">     255 </span>                :<span class="lineCov">        515 :         _checkRequestId(requestId_);</span></a>
-<a name="256"><span class="lineNum">     256 </span>                :<span class="lineCov">        512 :         _resetRequestStatus(IdToKey[requestId_]);</span></a>
-<a name="257"><span class="lineNum">     257 </span>                :            :     }</a>
-<a name="258"><span class="lineNum">     258 </span>                :            : </a>
-<a name="259"><span class="lineNum">     259 </span>                :<span class="lineCov">       1135 :     function _approveTransferRequestKeyElement(</span></a>
-<a name="260"><span class="lineNum">     260 </span>                :            :         TransferRequestKeyElement calldata keyElement,</a>
-<a name="261"><span class="lineNum">     261 </span>                :            :         uint256 partialValue,</a>
-<a name="262"><span class="lineNum">     262 </span>                :            :         bool isApproved</a>
-<a name="263"><span class="lineNum">     263 </span>                :            :     ) internal virtual {</a>
-<a name="264"><span class="lineNum">     264 </span>        [<span class="branchCov" title="Branch 0 was taken 269 times"> + </span><span class="branchCov" title="Branch 1 was taken 866 times"> + </span>]:<span class="lineCov">       1135 :         require(partialValue &lt;= keyElement.value, RuleConditionalTransfer_InvalidValueApproved());</span></a>
-<a name="265"><span class="lineNum">     265 </span>                :<span class="lineCov">        866 :         bytes32 key = _requestKey(keyElement.from, keyElement.to, keyElement.value);</span></a>
-<a name="266"><span class="lineNum">     266 </span>        [<span class="branchCov" title="Branch 0 was taken 258 times"> + </span><span class="branchCov" title="Branch 1 was taken 608 times"> + </span>]:<span class="lineCov">        866 :         if (partialValue &gt; 0) {</span></a>
-<a name="267"><span class="lineNum">     267 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 257 times"> + </span>]:<span class="lineCov">        258 :             require(isApproved, RuleConditionalTransfer_CannotDeniedPartially());</span></a>
-<a name="268"><span class="lineNum">     268 </span>                :            :             // Deny the initial request</a>
-<a name="269"><span class="lineNum">     269 </span>                :<span class="lineCov">        257 :             _approveRequest(key, false);</span></a>
-<a name="270"><span class="lineNum">     270 </span>                :            :             // Create a new request, already approved, for the partial value</a>
-<a name="271"><span class="lineNum">     271 </span>                :<span class="lineCov">        255 :             _createTransferRequestWithApproval(</span></a>
-<a name="272"><span class="lineNum">     272 </span>                :            :                 TransferRequestKeyElement({from: keyElement.from, to: keyElement.to, value: partialValue})</a>
-<a name="273"><span class="lineNum">     273 </span>                :            :             );</a>
-<a name="274"><span class="lineNum">     274 </span>                :            :         } else {</a>
-<a name="275"><span class="lineNum">     275 </span>                :<span class="lineCov">        608 :             _approveRequest(key, isApproved);</span></a>
-<a name="276"><span class="lineNum">     276 </span>                :            :         }</a>
-<a name="277"><span class="lineNum">     277 </span>                :            :     }</a>
-<a name="278"><span class="lineNum">     278 </span>                :            : </a>
-<a name="279"><span class="lineNum">     279 </span>                :            :     /**</a>
-<a name="280"><span class="lineNum">     280 </span>                :            :      * @dev Overwrites the previous status of the request with a new time limit, except a locked approval.</a>
-<a name="281"><span class="lineNum">     281 </span>                :            :      */</a>
-<a name="282"><span class="lineNum">     282 </span>                :<span class="lineCov">        792 :     function _createTransferRequestWithApproval(TransferRequestKeyElement memory keyElement_) internal virtual {</span></a>
-<a name="283"><span class="lineNum">     283 </span>                :<span class="lineCov">        792 :         bytes32 key = _registerRequest(keyElement_);</span></a>
-<a name="284"><span class="lineNum">     284 </span>                :<span class="lineCov">        791 :         TransferRequest storage request = transferRequests[key];</span></a>
-<a name="285"><span class="lineNum">     285 </span>        [<span class="branchCov" title="Branch 0 was taken 41 times"> + </span><span class="branchCov" title="Branch 1 was taken 750 times"> + </span>]:<span class="lineCov">        791 :         require(!_isLocked(request), RuleConditionalTransfer_RequestLocked(request.id));</span></a>
-<a name="286"><span class="lineNum">     286 </span>                :<span class="lineCov">        750 :         _setApproved(request);</span></a>
-<a name="287"><span class="lineNum">     287 </span>                :            :     }</a>
-<a name="288"><span class="lineNum">     288 </span>                :            : </a>
-<a name="289"><span class="lineNum">     289 </span>                :            :     /**</a>
-<a name="290"><span class="lineNum">     290 </span>                :            :      * @dev Overwrites the previous status of the request, whatever it is. A deadline without limit is refused, because</a>
-<a name="291"><span class="lineNum">     291 </span>                :            :      * the holder could never use this request again without the operator.</a>
-<a name="292"><span class="lineNum">     292 </span>                :            :      */</a>
-<a name="293"><span class="lineNum">     293 </span>                :<span class="lineCov">       1006 :     function _createTransferRequestWithLockedApproval(TransferRequestKeyElement memory keyElement_, uint64 deadline)</span></a>
-<a name="294"><span class="lineNum">     294 </span>                :            :         internal</a>
-<a name="295"><span class="lineNum">     295 </span>                :            :         virtual</a>
-<a name="296"><span class="lineNum">     296 </span>                :            :     {</a>
-<a name="297"><span class="lineNum">     297 </span>        [<span class="branchCov" title="Branch 0 was taken 3 times"> + </span><span class="branchCov" title="Branch 1 was taken 1003 times"> + </span>]:<span class="lineCov">       1006 :         require(</span></a>
-<a name="298"><span class="lineNum">     298 </span>                :            :             deadline &gt;= block.timestamp &amp;&amp; deadline != type(uint64).max,</a>
-<a name="299"><span class="lineNum">     299 </span>                :            :             RuleConditionalTransfer_InvalidDeadline(deadline)</a>
-<a name="300"><span class="lineNum">     300 </span>                :            :         );</a>
-<a name="301"><span class="lineNum">     301 </span>                :<span class="lineCov">       1003 :         bytes32 key = _registerRequest(keyElement_);</span></a>
-<a name="302"><span class="lineNum">     302 </span>                :<span class="lineCov">       1002 :         TransferRequest storage request = transferRequests[key];</span></a>
-<a name="303"><span class="lineNum">     303 </span>                :<span class="lineCov">       1002 :         request.maxTime = deadline;</span></a>
-<a name="304"><span class="lineNum">     304 </span>                :<span class="lineCov">       1002 :         request.status = STATUS.LOCKED;</span></a>
-<a name="305"><span class="lineNum">     305 </span>                :<span class="lineCov">       1002 :         emit transferLocked(key, keyElement_.from, keyElement_.to, keyElement_.value, request.id, deadline);</span></a>
-<a name="306"><span class="lineNum">     306 </span>                :            :     }</a>
-<a name="307"><span class="lineNum">     307 </span>                :            : </a>
-<a name="308"><span class="lineNum">     308 </span>                :            :     /**</a>
-<a name="309"><span class="lineNum">     309 </span>                :            :      * @dev Returns the key of the request, after having created it if it does not exist yet.</a>
-<a name="310"><span class="lineNum">     310 </span>                :            :      */</a>
-<a name="311"><span class="lineNum">     311 </span>                :<span class="lineCov">       3783 :     function _registerRequest(TransferRequestKeyElement memory keyElement_) internal virtual returns (bytes32 key) {</span></a>
-<a name="312"><span class="lineNum">     312 </span>        [<span class="branchCov" title="Branch 0 was taken 3 times"> + </span><span class="branchCov" title="Branch 1 was taken 3780 times"> + </span>]:<span class="lineCov">       3783 :         require(keyElement_.value != 0, RuleConditionalTransfer_ZeroValueNotAllowed());</span></a>
-<a name="313"><span class="lineNum">     313 </span>                :<span class="lineCov">       3780 :         key = _requestKey(keyElement_.from, keyElement_.to, keyElement_.value);</span></a>
-<a name="314"><span class="lineNum">     314 </span>                :<span class="lineCov">       3780 :         TransferRequest storage request = transferRequests[key];</span></a>
-<a name="315"><span class="lineNum">     315 </span>                :            :         // The status NONE does not mean that the request is new, because it can have been reset</a>
-<a name="316"><span class="lineNum">     316 </span>           [<span class="branchCov" title="Branch 0 was taken 2886 times"> + </span>]:<span class="lineCov">       3780 :         if (request.key == bytes32(0)) {</span></a>
-<a name="317"><span class="lineNum">     317 </span>                :<span class="lineCov">       2886 :             request.key = key;</span></a>
-<a name="318"><span class="lineNum">     318 </span>                :<span class="lineCov">       2886 :             request.id = requestId;</span></a>
-<a name="319"><span class="lineNum">     319 </span>                :<span class="lineCov">       2886 :             request.keyElement = keyElement_;</span></a>
-<a name="320"><span class="lineNum">     320 </span>                :<span class="lineCov">       2886 :             IdToKey[requestId] = key;</span></a>
-<a name="321"><span class="lineNum">     321 </span>                :<span class="lineCov">       2886 :             ++requestId;</span></a>
-<a name="322"><span class="lineNum">     322 </span>                :            :         }</a>
-<a name="323"><span class="lineNum">     323 </span>                :            :     }</a>
-<a name="324"><span class="lineNum">     324 </span>                :            : </a>
-<a name="325"><span class="lineNum">     325 </span>                :            :     /**</a>
-<a name="326"><span class="lineNum">     326 </span>                :            :      * @dev A request already approved automatically has no deadline: an explicit approval does not add one.</a>
-<a name="327"><span class="lineNum">     327 </span>                :            :      */</a>
-<a name="328"><span class="lineNum">     328 </span>                :<span class="lineCov">       1466 :     function _setApproved(TransferRequest storage request) internal virtual {</span></a>
-<a name="329"><span class="lineNum">     329 </span>                :            :         // Saturates: type(uint64).max means no limit</a>
-<a name="330"><span class="lineNum">     330 </span>        [<span class="branchCov" title="Branch 0 was taken 1441 times"> + </span><span class="branchCov" title="Branch 1 was taken 25 times"> + </span>]:<span class="lineCov">       1466 :         request.maxTime = _isAutomaticallyApproved(request)</span></a>
-<a name="331"><span class="lineNum">     331 </span>                :            :             ? type(uint64).max</a>
-<a name="332"><span class="lineNum">     332 </span>                :            :             : uint64(</a>
-<a name="333"><span class="lineNum">     333 </span>                :            :                 Math.min(Math.saturatingAdd(block.timestamp, options.timeLimit.timeLimitToTransfer), type(uint64).max)</a>
-<a name="334"><span class="lineNum">     334 </span>                :            :             );</a>
-<a name="335"><span class="lineNum">     335 </span>                :<span class="lineCov">       1466 :         request.status = STATUS.APPROVED;</span></a>
-<a name="336"><span class="lineNum">     336 </span>                :<span class="lineCov">       1466 :         emit transferApproved(</span></a>
-<a name="337"><span class="lineNum">     337 </span>                :            :             request.key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id</a>
-<a name="338"><span class="lineNum">     338 </span>                :            :         );</a>
-<a name="339"><span class="lineNum">     339 </span>                :            :     }</a>
-<a name="340"><span class="lineNum">     340 </span>                :            : </a>
-<a name="341"><span class="lineNum">     341 </span>                :<span class="lineCov">        963 :     function _resetRequestStatus(bytes32 key) internal virtual {</span></a>
-<a name="342"><span class="lineNum">     342 </span>                :<span class="lineCov">        963 :         TransferRequest storage request = transferRequests[key];</span></a>
-<a name="343"><span class="lineNum">     343 </span>                :<span class="lineCov">        963 :         request.status = STATUS.NONE;</span></a>
-<a name="344"><span class="lineNum">     344 </span>                :<span class="lineCov">        963 :         emit transferReset(key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id);</span></a>
-<a name="345"><span class="lineNum">     345 </span>                :            :     }</a>
-<a name="346"><span class="lineNum">     346 </span>                :            : </a>
-<a name="347"><span class="lineNum">     347 </span>                :<span class="lineCov">       1469 :     function _approveRequest(bytes32 key, bool isApproved) internal virtual {</span></a>
-<a name="348"><span class="lineNum">     348 </span>                :<span class="lineCov">       1469 :         TransferRequest storage request = transferRequests[key];</span></a>
-<a name="349"><span class="lineNum">     349 </span>        [<span class="branchCov" title="Branch 0 was taken 360 times"> + </span><span class="branchCov" title="Branch 1 was taken 1109 times"> + </span>]:<span class="lineCov">       1469 :         require(request.status == STATUS.WAIT, RuleConditionalTransfer_Wrong_Status());</span></a>
-<a name="350"><span class="lineNum">     350 </span>        [<span class="branchCov" title="Branch 0 was taken 736 times"> + </span><span class="branchCov" title="Branch 1 was taken 373 times"> + </span>]:<span class="lineCov">       1109 :         if (isApproved) {</span></a>
-<a name="351"><span class="lineNum">     351 </span>        [<span class="branchCov" title="Branch 0 was taken 20 times"> + </span><span class="branchCov" title="Branch 1 was taken 716 times"> + </span>]:<span class="lineCov">        736 :             require(</span></a>
-<a name="352"><span class="lineNum">     352 </span>                :            :                 block.timestamp &lt;= Math.saturatingAdd(request.askTime, options.timeLimit.timeLimitToApprove),</a>
-<a name="353"><span class="lineNum">     353 </span>                :            :                 RuleConditionalTransfer_timeExceeded()</a>
-<a name="354"><span class="lineNum">     354 </span>                :            :             );</a>
-<a name="355"><span class="lineNum">     355 </span>                :<span class="lineCov">        716 :             _setApproved(request);</span></a>
-<a name="356"><span class="lineNum">     356 </span>                :<span class="lineCov">        716 :             _automaticTransfer(request);</span></a>
-<a name="357"><span class="lineNum">     357 </span>                :            :         } else {</a>
-<a name="358"><span class="lineNum">     358 </span>        [<span class="branchCov" title="Branch 0 was taken 16 times"> + </span><span class="branchCov" title="Branch 1 was taken 357 times"> + </span>]:<span class="lineCov">        373 :             require(!_isAutomaticallyApproved(request), RuleConditionalTransfer_AlreadyApprovedAutomatically());</span></a>
-<a name="359"><span class="lineNum">     359 </span>                :<span class="lineCov">        357 :             request.status = STATUS.DENIED;</span></a>
-<a name="360"><span class="lineNum">     360 </span>                :<span class="lineCov">        357 :             emit transferDenied(</span></a>
-<a name="361"><span class="lineNum">     361 </span>                :            :                 key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id</a>
-<a name="362"><span class="lineNum">     362 </span>                :            :             );</a>
-<a name="363"><span class="lineNum">     363 </span>                :            :         }</a>
-<a name="364"><span class="lineNum">     364 </span>                :            :     }</a>
-<a name="365"><span class="lineNum">     365 </span>                :            : </a>
-<a name="366"><span class="lineNum">     366 </span>                :            :     /**</a>
-<a name="367"><span class="lineNum">     367 </span>                :            :      * @dev Performs the approved transfer if the option is active, and the allowance and the balance sufficient.</a>
-<a name="368"><span class="lineNum">     368 </span>                :            :      * The request must be approved before the external call: the token calls back this rule, through the</a>
-<a name="369"><span class="lineNum">     369 </span>                :            :      * RuleEngine or directly, which consumes the approval.</a>
-<a name="370"><span class="lineNum">     370 </span>                :            :      */</a>
-<a name="371"><span class="lineNum">     371 </span>                :<span class="lineCov">        716 :     function _automaticTransfer(TransferRequest storage request) internal virtual {</span></a>
-<a name="372"><span class="lineNum">     372 </span>                :<span class="lineCov">        716 :         IERC20 token = options.automaticTransfer.cmtat;</span></a>
-<a name="373"><span class="lineNum">     373 </span>           [<span class="branchCov" title="Branch 0 was taken 687 times"> + </span>]:<span class="lineCov">        716 :         if (!options.automaticTransfer.isActivate || address(token) == address(0)) {</span></a>
-<a name="374"><span class="lineNum">     374 </span>                :<span class="lineCov">        687 :             return;</span></a>
-<a name="375"><span class="lineNum">     375 </span>                :            :         }</a>
-<a name="376"><span class="lineNum">     376 </span>                :<span class="lineCov">         29 :         TransferRequestKeyElement memory element = request.keyElement;</span></a>
-<a name="377"><span class="lineNum">     377 </span>                :            :         // A burn can not be performed with transferFrom</a>
-<a name="378"><span class="lineNum">     378 </span>           [<span class="branchCov" title="Branch 0 was taken 7 times"> + </span>]:<span class="lineCov">         29 :         if (</span></a>
-<a name="379"><span class="lineNum">     379 </span>                :<span class="lineCov">         29 :             element.to == address(0) || token.allowance(element.from, address(this)) &lt; element.value</span></a>
-<a name="380"><span class="lineNum">     380 </span>                :<span class="lineCov">         23 :                 || token.balanceOf(element.from) &lt; element.value</span></a>
-<a name="381"><span class="lineNum">     381 </span>                :            :         ) {</a>
-<a name="382"><span class="lineNum">     382 </span>                :<span class="lineCov">          7 :             return;</span></a>
-<a name="383"><span class="lineNum">     383 </span>                :            :         }</a>
-<a name="384"><span class="lineNum">     384 </span>                :<span class="lineCov">         22 :         token.safeTransferFrom(element.from, element.to, element.value);</span></a>
-<a name="385"><span class="lineNum">     385 </span>        [<span class="branchCov" title="Branch 0 was taken 3 times"> + </span><span class="branchCov" title="Branch 1 was taken 16 times"> + </span>]:<span class="lineCov">         19 :         require(</span></a>
-<a name="386"><span class="lineNum">     386 </span>                :            :             request.status == STATUS.EXECUTED,</a>
-<a name="387"><span class="lineNum">     387 </span>                :            :             RuleConditionalTransfer_ApprovalNotConsumed(address(token), element.from, element.to, element.value)</a>
-<a name="388"><span class="lineNum">     388 </span>                :            :         );</a>
-<a name="389"><span class="lineNum">     389 </span>                :            :     }</a>
-<a name="390"><span class="lineNum">     390 </span>                :            : </a>
-<a name="391"><span class="lineNum">     391 </span>                :            :     /**</a>
-<a name="392"><span class="lineNum">     392 </span>                :            :      * @notice update the request during a transfer</a>
+<a name="190"><span class="lineNum">     190 </span>                :            :     /* ============ Batch function ============ */</a>
+<a name="191"><span class="lineNum">     191 </span>                :            :     /**</a>
+<a name="192"><span class="lineNum">     192 </span>                :            :      * @notice Batch version of {approveTransferRequestWithId}. Override {_approveTransferRequestWithId} to change both</a>
+<a name="193"><span class="lineNum">     193 </span>                :            :      */</a>
+<a name="194"><span class="lineNum">     194 </span>                :<span class="lineCov">         13 :     function approveTransferRequestBatchWithId(uint256[] calldata requestIds, bool[] calldata isApproved)</span></a>
+<a name="195"><span class="lineNum">     195 </span>                :            :         public</a>
+<a name="196"><span class="lineNum">     196 </span>                :            :         virtual</a>
+<a name="197"><span class="lineNum">     197 </span>                :            :         onlyRuleOperator</a>
+<a name="198"><span class="lineNum">     198 </span>                :            :     {</a>
+<a name="199"><span class="lineNum">     199 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 10 times"> + </span>]:<span class="lineCov">         11 :         require(requestIds.length != 0, RuleConditionalTransfer_EmptyArray());</span></a>
+<a name="200"><span class="lineNum">     200 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 9 times"> + </span>]:<span class="lineCov">         10 :         require(requestIds.length == isApproved.length, RuleConditionalTransfer_InvalidLengthArray());</span></a>
+<a name="201"><span class="lineNum">     201 </span>                :<span class="lineCov">         22 :         for (uint256 i = 0; i &lt; requestIds.length; ++i) {</span></a>
+<a name="202"><span class="lineNum">     202 </span>                :<span class="lineCov">         20 :             _approveTransferRequestWithId(requestIds[i], isApproved[i]);</span></a>
+<a name="203"><span class="lineNum">     203 </span>                :            :         }</a>
+<a name="204"><span class="lineNum">     204 </span>                :            :     }</a>
+<a name="205"><span class="lineNum">     205 </span>                :            : </a>
+<a name="206"><span class="lineNum">     206 </span>                :            :     /**</a>
+<a name="207"><span class="lineNum">     207 </span>                :            :      * @notice Batch version of {approveTransferRequest}</a>
+<a name="208"><span class="lineNum">     208 </span>                :            :      */</a>
+<a name="209"><span class="lineNum">     209 </span>                :<span class="lineCov">          8 :     function approveTransferRequestBatch(</span></a>
+<a name="210"><span class="lineNum">     210 </span>                :            :         TransferRequestKeyElement[] calldata keyElements,</a>
+<a name="211"><span class="lineNum">     211 </span>                :            :         uint256[] calldata partialValues,</a>
+<a name="212"><span class="lineNum">     212 </span>                :            :         bool[] calldata isApproved</a>
+<a name="213"><span class="lineNum">     213 </span>                :            :     ) public virtual onlyRuleOperator {</a>
+<a name="214"><span class="lineNum">     214 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 5 times"> + </span>]:<span class="lineCov">          6 :         require(keyElements.length != 0, RuleConditionalTransfer_EmptyArray());</span></a>
+<a name="215"><span class="lineNum">     215 </span>        [<span class="branchCov" title="Branch 0 was taken 3 times"> + </span><span class="branchCov" title="Branch 1 was taken 2 times"> + </span>]:<span class="lineCov">          5 :         require(</span></a>
+<a name="216"><span class="lineNum">     216 </span>                :            :             keyElements.length == partialValues.length &amp;&amp; partialValues.length == isApproved.length,</a>
+<a name="217"><span class="lineNum">     217 </span>                :            :             RuleConditionalTransfer_InvalidLengthArray()</a>
+<a name="218"><span class="lineNum">     218 </span>                :            :         );</a>
+<a name="219"><span class="lineNum">     219 </span>                :<span class="lineCov">         11 :         for (uint256 i = 0; i &lt; keyElements.length; ++i) {</span></a>
+<a name="220"><span class="lineNum">     220 </span>                :<span class="lineCov">          9 :             _approveTransferRequestKeyElement(keyElements[i], partialValues[i], isApproved[i]);</span></a>
+<a name="221"><span class="lineNum">     221 </span>                :            :         }</a>
+<a name="222"><span class="lineNum">     222 </span>                :            :     }</a>
+<a name="223"><span class="lineNum">     223 </span>                :            : </a>
+<a name="224"><span class="lineNum">     224 </span>                :            :     /**</a>
+<a name="225"><span class="lineNum">     225 </span>                :            :      * @notice Batch version of {createTransferRequestWithApproval}</a>
+<a name="226"><span class="lineNum">     226 </span>                :            :      */</a>
+<a name="227"><span class="lineNum">     227 </span>                :<span class="lineCov">          5 :     function createTransferRequestWithApprovalBatch(TransferRequestKeyElement[] calldata keyElements)</span></a>
+<a name="228"><span class="lineNum">     228 </span>                :            :         public</a>
+<a name="229"><span class="lineNum">     229 </span>                :            :         virtual</a>
+<a name="230"><span class="lineNum">     230 </span>                :            :         onlyRuleOperator</a>
+<a name="231"><span class="lineNum">     231 </span>                :            :     {</a>
+<a name="232"><span class="lineNum">     232 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 2 times"> + </span>]:<span class="lineCov">          3 :         require(keyElements.length != 0, RuleConditionalTransfer_EmptyArray());</span></a>
+<a name="233"><span class="lineNum">     233 </span>                :<span class="lineCov">          6 :         for (uint256 i = 0; i &lt; keyElements.length; ++i) {</span></a>
+<a name="234"><span class="lineNum">     234 </span>                :<span class="lineCov">          5 :             _createTransferRequestWithApproval(keyElements[i]);</span></a>
+<a name="235"><span class="lineNum">     235 </span>                :            :         }</a>
+<a name="236"><span class="lineNum">     236 </span>                :            :     }</a>
+<a name="237"><span class="lineNum">     237 </span>                :            : </a>
+<a name="238"><span class="lineNum">     238 </span>                :            :     /**</a>
+<a name="239"><span class="lineNum">     239 </span>                :            :      * @notice Batch version of {createTransferRequestWithLockedApproval}, with the same deadline for all</a>
+<a name="240"><span class="lineNum">     240 </span>                :            :      */</a>
+<a name="241"><span class="lineNum">     241 </span>                :<span class="lineCov">          7 :     function createTransferRequestWithLockedApprovalBatch(</span></a>
+<a name="242"><span class="lineNum">     242 </span>                :            :         TransferRequestKeyElement[] calldata keyElements,</a>
+<a name="243"><span class="lineNum">     243 </span>                :            :         uint64 deadline</a>
+<a name="244"><span class="lineNum">     244 </span>                :            :     ) public virtual onlyRuleOperator {</a>
+<a name="245"><span class="lineNum">     245 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 3 times"> + </span>]:<span class="lineCov">          4 :         require(keyElements.length != 0, RuleConditionalTransfer_EmptyArray());</span></a>
+<a name="246"><span class="lineNum">     246 </span>                :<span class="lineCov">          8 :         for (uint256 i = 0; i &lt; keyElements.length; ++i) {</span></a>
+<a name="247"><span class="lineNum">     247 </span>                :<span class="lineCov">          6 :             _createTransferRequestWithLockedApproval(keyElements[i], deadline);</span></a>
+<a name="248"><span class="lineNum">     248 </span>                :            :         }</a>
+<a name="249"><span class="lineNum">     249 </span>                :            :     }</a>
+<a name="250"><span class="lineNum">     250 </span>                :            : </a>
+<a name="251"><span class="lineNum">     251 </span>                :            :     /**</a>
+<a name="252"><span class="lineNum">     252 </span>                :            :      * @notice Batch version of {resetRequestStatus}. Override {_resetRequestStatusWithId} to change both</a>
+<a name="253"><span class="lineNum">     253 </span>                :            :      */</a>
+<a name="254"><span class="lineNum">     254 </span>                :<span class="lineCov">          5 :     function resetRequestStatusBatch(uint256[] calldata requestIds) public virtual onlyRuleOperator {</span></a>
+<a name="255"><span class="lineNum">     255 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 2 times"> + </span>]:<span class="lineCov">          3 :         require(requestIds.length != 0, RuleConditionalTransfer_EmptyArray());</span></a>
+<a name="256"><span class="lineNum">     256 </span>                :<span class="lineCov">          5 :         for (uint256 i = 0; i &lt; requestIds.length; ++i) {</span></a>
+<a name="257"><span class="lineNum">     257 </span>                :<span class="lineCov">          4 :             _resetRequestStatusWithId(requestIds[i]);</span></a>
+<a name="258"><span class="lineNum">     258 </span>                :            :         }</a>
+<a name="259"><span class="lineNum">     259 </span>                :            :     }</a>
+<a name="260"><span class="lineNum">     260 </span>                :            : </a>
+<a name="261"><span class="lineNum">     261 </span>                :            :     /*//////////////////////////////////////////////////////////////</a>
+<a name="262"><span class="lineNum">     262 </span>                :            :                             INTERNAL FUNCTIONS</a>
+<a name="263"><span class="lineNum">     263 </span>                :            :     //////////////////////////////////////////////////////////////*/</a>
+<a name="264"><span class="lineNum">     264 </span>                :            : </a>
+<a name="265"><span class="lineNum">     265 </span>                :<span class="lineCov">        608 :     function _approveTransferRequestWithId(uint256 requestId_, bool isApproved) internal virtual {</span></a>
+<a name="266"><span class="lineNum">     266 </span>                :<span class="lineCov">        608 :         _checkRequestId(requestId_);</span></a>
+<a name="267"><span class="lineNum">     267 </span>                :<span class="lineCov">        604 :         _approveRequest(IdToKey[requestId_], isApproved);</span></a>
+<a name="268"><span class="lineNum">     268 </span>                :            :     }</a>
+<a name="269"><span class="lineNum">     269 </span>                :            : </a>
+<a name="270"><span class="lineNum">     270 </span>                :<span class="lineCov">        461 :     function _resetRequestStatusWithId(uint256 requestId_) internal virtual {</span></a>
+<a name="271"><span class="lineNum">     271 </span>                :<span class="lineCov">        461 :         _checkRequestId(requestId_);</span></a>
+<a name="272"><span class="lineNum">     272 </span>                :<span class="lineCov">        458 :         _resetRequestStatus(IdToKey[requestId_]);</span></a>
+<a name="273"><span class="lineNum">     273 </span>                :            :     }</a>
+<a name="274"><span class="lineNum">     274 </span>                :            : </a>
+<a name="275"><span class="lineNum">     275 </span>                :<span class="lineCov">       1136 :     function _approveTransferRequestKeyElement(</span></a>
+<a name="276"><span class="lineNum">     276 </span>                :            :         TransferRequestKeyElement calldata keyElement,</a>
+<a name="277"><span class="lineNum">     277 </span>                :            :         uint256 partialValue,</a>
+<a name="278"><span class="lineNum">     278 </span>                :            :         bool isApproved</a>
+<a name="279"><span class="lineNum">     279 </span>                :            :     ) internal virtual {</a>
+<a name="280"><span class="lineNum">     280 </span>        [<span class="branchCov" title="Branch 0 was taken 267 times"> + </span><span class="branchCov" title="Branch 1 was taken 869 times"> + </span>]:<span class="lineCov">       1136 :         require(partialValue &lt;= keyElement.value, RuleConditionalTransfer_InvalidValueApproved());</span></a>
+<a name="281"><span class="lineNum">     281 </span>                :<span class="lineCov">        869 :         bytes32 key = _requestKey(keyElement.from, keyElement.to, keyElement.value);</span></a>
+<a name="282"><span class="lineNum">     282 </span>        [<span class="branchCov" title="Branch 0 was taken 260 times"> + </span><span class="branchCov" title="Branch 1 was taken 609 times"> + </span>]:<span class="lineCov">        869 :         if (partialValue &gt; 0) {</span></a>
+<a name="283"><span class="lineNum">     283 </span>        [<span class="branchCov" title="Branch 0 was taken 1 time"> + </span><span class="branchCov" title="Branch 1 was taken 259 times"> + </span>]:<span class="lineCov">        260 :             require(isApproved, RuleConditionalTransfer_CannotDeniedPartially());</span></a>
+<a name="284"><span class="lineNum">     284 </span>                :            :             // Deny the initial request</a>
+<a name="285"><span class="lineNum">     285 </span>                :<span class="lineCov">        259 :             _approveRequest(key, false);</span></a>
+<a name="286"><span class="lineNum">     286 </span>                :            :             // Create a new request, already approved, for the partial value</a>
+<a name="287"><span class="lineNum">     287 </span>                :<span class="lineCov">        257 :             _createTransferRequestWithApproval(</span></a>
+<a name="288"><span class="lineNum">     288 </span>                :            :                 TransferRequestKeyElement({from: keyElement.from, to: keyElement.to, value: partialValue})</a>
+<a name="289"><span class="lineNum">     289 </span>                :            :             );</a>
+<a name="290"><span class="lineNum">     290 </span>                :            :         } else {</a>
+<a name="291"><span class="lineNum">     291 </span>                :<span class="lineCov">        609 :             _approveRequest(key, isApproved);</span></a>
+<a name="292"><span class="lineNum">     292 </span>                :            :         }</a>
+<a name="293"><span class="lineNum">     293 </span>                :            :     }</a>
+<a name="294"><span class="lineNum">     294 </span>                :            : </a>
+<a name="295"><span class="lineNum">     295 </span>                :            :     /**</a>
+<a name="296"><span class="lineNum">     296 </span>                :            :      * @dev Overwrites the previous status of the request with a new time limit, except a locked approval.</a>
+<a name="297"><span class="lineNum">     297 </span>                :            :      */</a>
+<a name="298"><span class="lineNum">     298 </span>                :<span class="lineCov">        707 :     function _createTransferRequestWithApproval(TransferRequestKeyElement memory keyElement_) internal virtual {</span></a>
+<a name="299"><span class="lineNum">     299 </span>                :<span class="lineCov">        707 :         bytes32 key = _registerRequest(keyElement_);</span></a>
+<a name="300"><span class="lineNum">     300 </span>                :<span class="lineCov">        706 :         TransferRequest storage request = transferRequests[key];</span></a>
+<a name="301"><span class="lineNum">     301 </span>        [<span class="branchCov" title="Branch 0 was taken 42 times"> + </span><span class="branchCov" title="Branch 1 was taken 664 times"> + </span>]:<span class="lineCov">        706 :         require(!_isLocked(request), RuleConditionalTransfer_RequestLocked(request.id));</span></a>
+<a name="302"><span class="lineNum">     302 </span>                :<span class="lineCov">        664 :         _setApproved(request);</span></a>
+<a name="303"><span class="lineNum">     303 </span>                :            :     }</a>
+<a name="304"><span class="lineNum">     304 </span>                :            : </a>
+<a name="305"><span class="lineNum">     305 </span>                :            :     /**</a>
+<a name="306"><span class="lineNum">     306 </span>                :            :      * @dev Overwrites the previous status of the request, whatever it is.</a>
+<a name="307"><span class="lineNum">     307 </span>                :            :      */</a>
+<a name="308"><span class="lineNum">     308 </span>                :<span class="lineCov">        929 :     function _createTransferRequestWithLockedApproval(TransferRequestKeyElement memory keyElement_, uint64 deadline)</span></a>
+<a name="309"><span class="lineNum">     309 </span>                :            :         internal</a>
+<a name="310"><span class="lineNum">     310 </span>                :            :         virtual</a>
+<a name="311"><span class="lineNum">     311 </span>                :            :     {</a>
+<a name="312"><span class="lineNum">     312 </span>                :<span class="lineCov">        929 :         _setLocked(_registerRequest(keyElement_), keyElement_, deadline);</span></a>
+<a name="313"><span class="lineNum">     313 </span>                :            :     }</a>
+<a name="314"><span class="lineNum">     314 </span>                :            : </a>
+<a name="315"><span class="lineNum">     315 </span>                :            :     /**</a>
+<a name="316"><span class="lineNum">     316 </span>                :            :      * @dev Only function which writes the deadline of a lock. The caller must check the previous status, and that</a>
+<a name="317"><span class="lineNum">     317 </span>                :            :      * `key` is registered for `keyElement_`. A deadline without limit is refused, because the holder could never use</a>
+<a name="318"><span class="lineNum">     318 </span>                :            :      * this request again without the operator.</a>
+<a name="319"><span class="lineNum">     319 </span>                :            :      */</a>
+<a name="320"><span class="lineNum">     320 </span>                :<span class="lineCov">       1027 :     function _setLocked(bytes32 key, TransferRequestKeyElement memory keyElement_, uint64 deadline) internal virtual {</span></a>
+<a name="321"><span class="lineNum">     321 </span>        [<span class="branchCov" title="Branch 0 was taken 5 times"> + </span><span class="branchCov" title="Branch 1 was taken 1022 times"> + </span>]:<span class="lineCov">       1027 :         require(</span></a>
+<a name="322"><span class="lineNum">     322 </span>                :            :             deadline &gt;= block.timestamp &amp;&amp; deadline != type(uint64).max,</a>
+<a name="323"><span class="lineNum">     323 </span>                :            :             RuleConditionalTransfer_InvalidDeadline(deadline)</a>
+<a name="324"><span class="lineNum">     324 </span>                :            :         );</a>
+<a name="325"><span class="lineNum">     325 </span>                :<span class="lineCov">       1022 :         TransferRequest storage request = transferRequests[key];</span></a>
+<a name="326"><span class="lineNum">     326 </span>                :<span class="lineCov">       1022 :         request.maxTime = deadline;</span></a>
+<a name="327"><span class="lineNum">     327 </span>                :<span class="lineCov">       1022 :         request.status = STATUS.LOCKED;</span></a>
+<a name="328"><span class="lineNum">     328 </span>                :<span class="lineCov">       1022 :         emit transferLocked(key, keyElement_.from, keyElement_.to, keyElement_.value, request.id, deadline);</span></a>
+<a name="329"><span class="lineNum">     329 </span>                :            :     }</a>
+<a name="330"><span class="lineNum">     330 </span>                :            : </a>
+<a name="331"><span class="lineNum">     331 </span>                :            :     /**</a>
+<a name="332"><span class="lineNum">     332 </span>                :            :      * @dev Returns the key of the request, after having created it if it does not exist yet.</a>
+<a name="333"><span class="lineNum">     333 </span>                :            :      */</a>
+<a name="334"><span class="lineNum">     334 </span>                :<span class="lineCov">       3626 :     function _registerRequest(TransferRequestKeyElement memory keyElement_) internal virtual returns (bytes32 key) {</span></a>
+<a name="335"><span class="lineNum">     335 </span>        [<span class="branchCov" title="Branch 0 was taken 4 times"> + </span><span class="branchCov" title="Branch 1 was taken 3622 times"> + </span>]:<span class="lineCov">       3626 :         require(keyElement_.value != 0, RuleConditionalTransfer_ZeroValueNotAllowed());</span></a>
+<a name="336"><span class="lineNum">     336 </span>                :<span class="lineCov">       3622 :         key = _requestKey(keyElement_.from, keyElement_.to, keyElement_.value);</span></a>
+<a name="337"><span class="lineNum">     337 </span>                :<span class="lineCov">       3622 :         TransferRequest storage request = transferRequests[key];</span></a>
+<a name="338"><span class="lineNum">     338 </span>                :            :         // The status NONE does not mean that the request is new, because it can have been reset</a>
+<a name="339"><span class="lineNum">     339 </span>           [<span class="branchCov" title="Branch 0 was taken 2825 times"> + </span>]:<span class="lineCov">       3622 :         if (request.key == bytes32(0)) {</span></a>
+<a name="340"><span class="lineNum">     340 </span>                :<span class="lineCov">       2825 :             request.key = key;</span></a>
+<a name="341"><span class="lineNum">     341 </span>                :<span class="lineCov">       2825 :             request.id = requestId;</span></a>
+<a name="342"><span class="lineNum">     342 </span>                :<span class="lineCov">       2825 :             request.keyElement = keyElement_;</span></a>
+<a name="343"><span class="lineNum">     343 </span>                :<span class="lineCov">       2825 :             IdToKey[requestId] = key;</span></a>
+<a name="344"><span class="lineNum">     344 </span>                :<span class="lineCov">       2825 :             ++requestId;</span></a>
+<a name="345"><span class="lineNum">     345 </span>                :            :         }</a>
+<a name="346"><span class="lineNum">     346 </span>                :            :     }</a>
+<a name="347"><span class="lineNum">     347 </span>                :            : </a>
+<a name="348"><span class="lineNum">     348 </span>                :            :     /**</a>
+<a name="349"><span class="lineNum">     349 </span>                :            :      * @dev A request already approved automatically has no deadline: an explicit approval does not add one.</a>
+<a name="350"><span class="lineNum">     350 </span>                :            :      */</a>
+<a name="351"><span class="lineNum">     351 </span>                :<span class="lineCov">       1368 :     function _setApproved(TransferRequest storage request) internal virtual {</span></a>
+<a name="352"><span class="lineNum">     352 </span>                :            :         // Saturates: type(uint64).max means no limit</a>
+<a name="353"><span class="lineNum">     353 </span>        [<span class="branchCov" title="Branch 0 was taken 1343 times"> + </span><span class="branchCov" title="Branch 1 was taken 25 times"> + </span>]:<span class="lineCov">       1368 :         request.maxTime = _isAutomaticallyApproved(request)</span></a>
+<a name="354"><span class="lineNum">     354 </span>                :            :             ? type(uint64).max</a>
+<a name="355"><span class="lineNum">     355 </span>                :            :             : uint64(</a>
+<a name="356"><span class="lineNum">     356 </span>                :            :                 Math.min(Math.saturatingAdd(block.timestamp, options.timeLimit.timeLimitToTransfer), type(uint64).max)</a>
+<a name="357"><span class="lineNum">     357 </span>                :            :             );</a>
+<a name="358"><span class="lineNum">     358 </span>                :<span class="lineCov">       1368 :         request.status = STATUS.APPROVED;</span></a>
+<a name="359"><span class="lineNum">     359 </span>                :<span class="lineCov">       1368 :         emit transferApproved(</span></a>
+<a name="360"><span class="lineNum">     360 </span>                :            :             request.key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id</a>
+<a name="361"><span class="lineNum">     361 </span>                :            :         );</a>
+<a name="362"><span class="lineNum">     362 </span>                :            :     }</a>
+<a name="363"><span class="lineNum">     363 </span>                :            : </a>
+<a name="364"><span class="lineNum">     364 </span>                :<span class="lineCov">        899 :     function _resetRequestStatus(bytes32 key) internal virtual {</span></a>
+<a name="365"><span class="lineNum">     365 </span>                :<span class="lineCov">        899 :         TransferRequest storage request = transferRequests[key];</span></a>
+<a name="366"><span class="lineNum">     366 </span>                :<span class="lineCov">        899 :         request.status = STATUS.NONE;</span></a>
+<a name="367"><span class="lineNum">     367 </span>                :<span class="lineCov">        899 :         emit transferReset(key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id);</span></a>
+<a name="368"><span class="lineNum">     368 </span>                :            :     }</a>
+<a name="369"><span class="lineNum">     369 </span>                :            : </a>
+<a name="370"><span class="lineNum">     370 </span>                :<span class="lineCov">       1472 :     function _approveRequest(bytes32 key, bool isApproved) internal virtual {</span></a>
+<a name="371"><span class="lineNum">     371 </span>                :<span class="lineCov">       1472 :         TransferRequest storage request = transferRequests[key];</span></a>
+<a name="372"><span class="lineNum">     372 </span>        [<span class="branchCov" title="Branch 0 was taken 357 times"> + </span><span class="branchCov" title="Branch 1 was taken 1115 times"> + </span>]:<span class="lineCov">       1472 :         require(request.status == STATUS.WAIT, RuleConditionalTransfer_Wrong_Status());</span></a>
+<a name="373"><span class="lineNum">     373 </span>        [<span class="branchCov" title="Branch 0 was taken 728 times"> + </span><span class="branchCov" title="Branch 1 was taken 387 times"> + </span>]:<span class="lineCov">       1115 :         if (isApproved) {</span></a>
+<a name="374"><span class="lineNum">     374 </span>        [<span class="branchCov" title="Branch 0 was taken 24 times"> + </span><span class="branchCov" title="Branch 1 was taken 704 times"> + </span>]:<span class="lineCov">        728 :             require(</span></a>
+<a name="375"><span class="lineNum">     375 </span>                :            :                 block.timestamp &lt;= Math.saturatingAdd(request.askTime, options.timeLimit.timeLimitToApprove),</a>
+<a name="376"><span class="lineNum">     376 </span>                :            :                 RuleConditionalTransfer_timeExceeded()</a>
+<a name="377"><span class="lineNum">     377 </span>                :            :             );</a>
+<a name="378"><span class="lineNum">     378 </span>                :<span class="lineCov">        704 :             _setApproved(request);</span></a>
+<a name="379"><span class="lineNum">     379 </span>                :<span class="lineCov">        704 :             _automaticTransfer(request);</span></a>
+<a name="380"><span class="lineNum">     380 </span>                :            :         } else {</a>
+<a name="381"><span class="lineNum">     381 </span>        [<span class="branchCov" title="Branch 0 was taken 16 times"> + </span><span class="branchCov" title="Branch 1 was taken 371 times"> + </span>]:<span class="lineCov">        387 :             require(!_isAutomaticallyApproved(request), RuleConditionalTransfer_AlreadyApprovedAutomatically());</span></a>
+<a name="382"><span class="lineNum">     382 </span>                :<span class="lineCov">        371 :             request.status = STATUS.DENIED;</span></a>
+<a name="383"><span class="lineNum">     383 </span>                :<span class="lineCov">        371 :             emit transferDenied(</span></a>
+<a name="384"><span class="lineNum">     384 </span>                :            :                 key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id</a>
+<a name="385"><span class="lineNum">     385 </span>                :            :             );</a>
+<a name="386"><span class="lineNum">     386 </span>                :            :         }</a>
+<a name="387"><span class="lineNum">     387 </span>                :            :     }</a>
+<a name="388"><span class="lineNum">     388 </span>                :            : </a>
+<a name="389"><span class="lineNum">     389 </span>                :            :     /**</a>
+<a name="390"><span class="lineNum">     390 </span>                :            :      * @dev Performs the approved transfer if the option is active, and the allowance and the balance sufficient.</a>
+<a name="391"><span class="lineNum">     391 </span>                :            :      * The request must be approved before the external call: the token calls back this rule, through the</a>
+<a name="392"><span class="lineNum">     392 </span>                :            :      * RuleEngine or directly, which consumes the approval.</a>
 <a name="393"><span class="lineNum">     393 </span>                :            :      */</a>
-<a name="394"><span class="lineNum">     394 </span>                :<span class="lineCov">        892 :     function _updateProcessedTransfer(TransferRequest storage request) internal virtual {</span></a>
-<a name="395"><span class="lineNum">     395 </span>                :            :         // Reset to zero</a>
-<a name="396"><span class="lineNum">     396 </span>                :<span class="lineCov">        892 :         request.maxTime = 0;</span></a>
-<a name="397"><span class="lineNum">     397 </span>                :<span class="lineCov">        892 :         request.askTime = 0;</span></a>
-<a name="398"><span class="lineNum">     398 </span>                :            :         // Change status</a>
-<a name="399"><span class="lineNum">     399 </span>                :<span class="lineCov">        892 :         request.status = STATUS.EXECUTED;</span></a>
-<a name="400"><span class="lineNum">     400 </span>                :<span class="lineCov">        892 :         emit transferProcessed(</span></a>
-<a name="401"><span class="lineNum">     401 </span>                :            :             request.key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id</a>
-<a name="402"><span class="lineNum">     402 </span>                :            :         );</a>
-<a name="403"><span class="lineNum">     403 </span>                :            :     }</a>
-<a name="404"><span class="lineNum">     404 </span>                :            : </a>
-<a name="405"><span class="lineNum">     405 </span>                :            :     /**</a>
-<a name="406"><span class="lineNum">     406 </span>                :            :      * @dev Returns true if the option is active and the request waiting for longer than the delay</a>
-<a name="407"><span class="lineNum">     407 </span>                :            :      */</a>
-<a name="408"><span class="lineNum">     408 </span>                :<span class="lineCov">       4891 :     function _isAutomaticallyApproved(TransferRequest storage request) internal view virtual returns (bool) {</span></a>
-<a name="409"><span class="lineNum">     409 </span>                :            :         // Saturates: a delay of type(uint256).max means never</a>
-<a name="410"><span class="lineNum">     410 </span>                :<span class="lineCov">       4891 :         return options.automaticApproval.isActivate &amp;&amp; request.status == STATUS.WAIT</span></a>
-<a name="411"><span class="lineNum">     411 </span>                :<span class="lineCov">       1530 :             &amp;&amp; block.timestamp</span></a>
-<a name="412"><span class="lineNum">     412 </span>                :<span class="lineCov">       1530 :                 &gt;= Math.saturatingAdd(request.askTime, options.automaticApproval.timeLimitBeforeAutomaticApproval);</span></a>
-<a name="413"><span class="lineNum">     413 </span>                :            :     }</a>
-<a name="414"><span class="lineNum">     414 </span>                :            : </a>
-<a name="415"><span class="lineNum">     415 </span>                :            :     /**</a>
-<a name="416"><span class="lineNum">     416 </span>                :            :      * @dev Returns true if the operator has locked the approval and its deadline has not passed</a>
-<a name="417"><span class="lineNum">     417 </span>                :            :      */</a>
-<a name="418"><span class="lineNum">     418 </span>                :<span class="lineCov">       3736 :     function _isLocked(TransferRequest storage request) internal view virtual returns (bool) {</span></a>
-<a name="419"><span class="lineNum">     419 </span>                :<span class="lineCov">       3736 :         return request.status == STATUS.LOCKED &amp;&amp; block.timestamp &lt;= request.maxTime;</span></a>
-<a name="420"><span class="lineNum">     420 </span>                :            :     }</a>
-<a name="421"><span class="lineNum">     421 </span>                :            : </a>
-<a name="422"><span class="lineNum">     422 </span>                :            :     /**</a>
-<a name="423"><span class="lineNum">     423 </span>                :            :      * @dev Returns true if a transfer between these addresses does not need an approved request:</a>
-<a name="424"><span class="lineNum">     424 </span>                :            :      * whitelisted addresses, and mint or burn if authorized by the options</a>
-<a name="425"><span class="lineNum">     425 </span>                :            :      */</a>
-<a name="426"><span class="lineNum">     426 </span>                :<span class="lineCov">       5369 :     function _isExempt(address from, address to) internal view virtual returns (bool) {</span></a>
-<a name="427"><span class="lineNum">     427 </span>           [<span class="branchCov" title="Branch 0 was taken 16 times"> + </span>]:<span class="lineCov">       5369 :         if (from == address(0) &amp;&amp; options.issuance.authorizedMintWithoutApproval) {</span></a>
-<a name="428"><span class="lineNum">     428 </span>                :<span class="lineCov">         16 :             return true;</span></a>
-<a name="429"><span class="lineNum">     429 </span>                :            :         }</a>
-<a name="430"><span class="lineNum">     430 </span>           [<span class="branchCov" title="Branch 0 was taken 14 times"> + </span>]:<span class="lineCov">       5353 :         if (to == address(0) &amp;&amp; options.issuance.authorizedBurnWithoutApproval) {</span></a>
-<a name="431"><span class="lineNum">     431 </span>                :<span class="lineCov">         14 :             return true;</span></a>
-<a name="432"><span class="lineNum">     432 </span>                :            :         }</a>
-<a name="433"><span class="lineNum">     433 </span>                :<span class="lineCov">       5339 :         IAddressList whitelist = whitelistConditionalTransfer;</span></a>
-<a name="434"><span class="lineNum">     434 </span>                :<span class="lineCov">       5339 :         return address(whitelist) != address(0) &amp;&amp; whitelist.isAddressListed(from) &amp;&amp; whitelist.isAddressListed(to);</span></a>
-<a name="435"><span class="lineNum">     435 </span>                :            :     }</a>
-<a name="436"><span class="lineNum">     436 </span>                :            : </a>
-<a name="437"><span class="lineNum">     437 </span>                :<span class="lineCov">       2093 :     function _checkRequestId(uint256 requestId_) internal view virtual {</span></a>
-<a name="438"><span class="lineNum">     438 </span>        [<span class="branchCov" title="Branch 0 was taken 10 times"> + </span><span class="branchCov" title="Branch 1 was taken 2083 times"> + </span>]:<span class="lineCov">       2093 :         require(requestId_ &lt; requestId, RuleConditionalTransfer_InvalidId());</span></a>
-<a name="439"><span class="lineNum">     439 </span>                :            :     }</a>
-<a name="440"><span class="lineNum">     440 </span>                :            : </a>
-<a name="441"><span class="lineNum">     441 </span>                :<span class="lineCov">      10821 :     function _requestKey(address from, address to, uint256 value) internal pure virtual returns (bytes32) {</span></a>
-<a name="442"><span class="lineNum">     442 </span>                :<span class="lineCov">      10821 :         return keccak256(abi.encode(from, to, value));</span></a>
+<a name="394"><span class="lineNum">     394 </span>                :<span class="lineCov">        704 :     function _automaticTransfer(TransferRequest storage request) internal virtual {</span></a>
+<a name="395"><span class="lineNum">     395 </span>                :<span class="lineCov">        704 :         IERC20 token = options.automaticTransfer.cmtat;</span></a>
+<a name="396"><span class="lineNum">     396 </span>           [<span class="branchCov" title="Branch 0 was taken 675 times"> + </span>]:<span class="lineCov">        704 :         if (!options.automaticTransfer.isActivate || address(token) == address(0)) {</span></a>
+<a name="397"><span class="lineNum">     397 </span>                :<span class="lineCov">        675 :             return;</span></a>
+<a name="398"><span class="lineNum">     398 </span>                :            :         }</a>
+<a name="399"><span class="lineNum">     399 </span>                :<span class="lineCov">         29 :         TransferRequestKeyElement memory element = request.keyElement;</span></a>
+<a name="400"><span class="lineNum">     400 </span>                :            :         // A burn can not be performed with transferFrom</a>
+<a name="401"><span class="lineNum">     401 </span>           [<span class="branchCov" title="Branch 0 was taken 7 times"> + </span>]:<span class="lineCov">         29 :         if (</span></a>
+<a name="402"><span class="lineNum">     402 </span>                :<span class="lineCov">         29 :             element.to == address(0) || token.allowance(element.from, address(this)) &lt; element.value</span></a>
+<a name="403"><span class="lineNum">     403 </span>                :<span class="lineCov">         23 :                 || token.balanceOf(element.from) &lt; element.value</span></a>
+<a name="404"><span class="lineNum">     404 </span>                :            :         ) {</a>
+<a name="405"><span class="lineNum">     405 </span>                :<span class="lineCov">          7 :             return;</span></a>
+<a name="406"><span class="lineNum">     406 </span>                :            :         }</a>
+<a name="407"><span class="lineNum">     407 </span>                :<span class="lineCov">         22 :         token.safeTransferFrom(element.from, element.to, element.value);</span></a>
+<a name="408"><span class="lineNum">     408 </span>        [<span class="branchCov" title="Branch 0 was taken 3 times"> + </span><span class="branchCov" title="Branch 1 was taken 16 times"> + </span>]:<span class="lineCov">         19 :         require(</span></a>
+<a name="409"><span class="lineNum">     409 </span>                :            :             request.status == STATUS.EXECUTED,</a>
+<a name="410"><span class="lineNum">     410 </span>                :            :             RuleConditionalTransfer_ApprovalNotConsumed(address(token), element.from, element.to, element.value)</a>
+<a name="411"><span class="lineNum">     411 </span>                :            :         );</a>
+<a name="412"><span class="lineNum">     412 </span>                :            :     }</a>
+<a name="413"><span class="lineNum">     413 </span>                :            : </a>
+<a name="414"><span class="lineNum">     414 </span>                :            :     /**</a>
+<a name="415"><span class="lineNum">     415 </span>                :            :      * @notice update the request during a transfer</a>
+<a name="416"><span class="lineNum">     416 </span>                :            :      */</a>
+<a name="417"><span class="lineNum">     417 </span>                :<span class="lineCov">        876 :     function _updateProcessedTransfer(TransferRequest storage request) internal virtual {</span></a>
+<a name="418"><span class="lineNum">     418 </span>                :            :         // Reset to zero</a>
+<a name="419"><span class="lineNum">     419 </span>                :<span class="lineCov">        876 :         request.maxTime = 0;</span></a>
+<a name="420"><span class="lineNum">     420 </span>                :<span class="lineCov">        876 :         request.askTime = 0;</span></a>
+<a name="421"><span class="lineNum">     421 </span>                :            :         // Change status</a>
+<a name="422"><span class="lineNum">     422 </span>                :<span class="lineCov">        876 :         request.status = STATUS.EXECUTED;</span></a>
+<a name="423"><span class="lineNum">     423 </span>                :<span class="lineCov">        876 :         emit transferProcessed(</span></a>
+<a name="424"><span class="lineNum">     424 </span>                :            :             request.key, request.keyElement.from, request.keyElement.to, request.keyElement.value, request.id</a>
+<a name="425"><span class="lineNum">     425 </span>                :            :         );</a>
+<a name="426"><span class="lineNum">     426 </span>                :            :     }</a>
+<a name="427"><span class="lineNum">     427 </span>                :            : </a>
+<a name="428"><span class="lineNum">     428 </span>                :            :     /**</a>
+<a name="429"><span class="lineNum">     429 </span>                :            :      * @dev Returns true if the option is active and the request waiting for longer than the delay</a>
+<a name="430"><span class="lineNum">     430 </span>                :            :      */</a>
+<a name="431"><span class="lineNum">     431 </span>                :<span class="lineCov">       4871 :     function _isAutomaticallyApproved(TransferRequest storage request) internal view virtual returns (bool) {</span></a>
+<a name="432"><span class="lineNum">     432 </span>                :            :         // Saturates: a delay of type(uint256).max means never</a>
+<a name="433"><span class="lineNum">     433 </span>                :<span class="lineCov">       4871 :         return options.automaticApproval.isActivate &amp;&amp; request.status == STATUS.WAIT</span></a>
+<a name="434"><span class="lineNum">     434 </span>                :<span class="lineCov">       1529 :             &amp;&amp; block.timestamp</span></a>
+<a name="435"><span class="lineNum">     435 </span>                :<span class="lineCov">       1529 :                 &gt;= Math.saturatingAdd(request.askTime, options.automaticApproval.timeLimitBeforeAutomaticApproval);</span></a>
+<a name="436"><span class="lineNum">     436 </span>                :            :     }</a>
+<a name="437"><span class="lineNum">     437 </span>                :            : </a>
+<a name="438"><span class="lineNum">     438 </span>                :            :     /**</a>
+<a name="439"><span class="lineNum">     439 </span>                :            :      * @dev Returns true if the operator has locked the approval and its deadline has not passed</a>
+<a name="440"><span class="lineNum">     440 </span>                :            :      */</a>
+<a name="441"><span class="lineNum">     441 </span>                :<span class="lineCov">       3602 :     function _isLocked(TransferRequest storage request) internal view virtual returns (bool) {</span></a>
+<a name="442"><span class="lineNum">     442 </span>                :<span class="lineCov">       3602 :         return request.status == STATUS.LOCKED &amp;&amp; block.timestamp &lt;= request.maxTime;</span></a>
 <a name="443"><span class="lineNum">     443 </span>                :            :     }</a>
 <a name="444"><span class="lineNum">     444 </span>                :            : </a>
-<a name="445"><span class="lineNum">     445 </span>                :            :     /* ============ ACCESS CONTROL ============ */</a>
-<a name="446"><span class="lineNum">     446 </span>                :            :     /**</a>
-<a name="447"><span class="lineNum">     447 </span>                :            :      * @dev Reverts if the caller is not allowed to manage the requests and the options</a>
+<a name="445"><span class="lineNum">     445 </span>                :            :     /**</a>
+<a name="446"><span class="lineNum">     446 </span>                :            :      * @dev Returns true if a transfer between these addresses does not need an approved request:</a>
+<a name="447"><span class="lineNum">     447 </span>                :            :      * whitelisted addresses, and mint or burn if authorized by the options</a>
 <a name="448"><span class="lineNum">     448 </span>                :            :      */</a>
-<a name="449"><span class="lineNum">     449 </span>                :            :     function _authorizeRuleOperator() internal view virtual;</a>
-<a name="450"><span class="lineNum">     450 </span>                :            : }</a>
+<a name="449"><span class="lineNum">     449 </span>                :<span class="lineCov">       5386 :     function _isExempt(address from, address to) internal view virtual returns (bool) {</span></a>
+<a name="450"><span class="lineNum">     450 </span>           [<span class="branchCov" title="Branch 0 was taken 16 times"> + </span>]:<span class="lineCov">       5386 :         if (from == address(0) &amp;&amp; options.issuance.authorizedMintWithoutApproval) {</span></a>
+<a name="451"><span class="lineNum">     451 </span>                :<span class="lineCov">         16 :             return true;</span></a>
+<a name="452"><span class="lineNum">     452 </span>                :            :         }</a>
+<a name="453"><span class="lineNum">     453 </span>           [<span class="branchCov" title="Branch 0 was taken 14 times"> + </span>]:<span class="lineCov">       5370 :         if (to == address(0) &amp;&amp; options.issuance.authorizedBurnWithoutApproval) {</span></a>
+<a name="454"><span class="lineNum">     454 </span>                :<span class="lineCov">         14 :             return true;</span></a>
+<a name="455"><span class="lineNum">     455 </span>                :            :         }</a>
+<a name="456"><span class="lineNum">     456 </span>                :<span class="lineCov">       5356 :         IAddressList whitelist = whitelistConditionalTransfer;</span></a>
+<a name="457"><span class="lineNum">     457 </span>                :<span class="lineCov">       5356 :         return address(whitelist) != address(0) &amp;&amp; whitelist.isAddressListed(from) &amp;&amp; whitelist.isAddressListed(to);</span></a>
+<a name="458"><span class="lineNum">     458 </span>                :            :     }</a>
+<a name="459"><span class="lineNum">     459 </span>                :            : </a>
+<a name="460"><span class="lineNum">     460 </span>                :<span class="lineCov">       2416 :     function _checkRequestId(uint256 requestId_) internal view virtual {</span></a>
+<a name="461"><span class="lineNum">     461 </span>        [<span class="branchCov" title="Branch 0 was taken 11 times"> + </span><span class="branchCov" title="Branch 1 was taken 2405 times"> + </span>]:<span class="lineCov">       2416 :         require(requestId_ &lt; requestId, RuleConditionalTransfer_InvalidId());</span></a>
+<a name="462"><span class="lineNum">     462 </span>                :            :     }</a>
+<a name="463"><span class="lineNum">     463 </span>                :            : </a>
+<a name="464"><span class="lineNum">     464 </span>                :<span class="lineCov">      10718 :     function _requestKey(address from, address to, uint256 value) internal pure virtual returns (bytes32) {</span></a>
+<a name="465"><span class="lineNum">     465 </span>                :<span class="lineCov">      10718 :         return keccak256(abi.encode(from, to, value));</span></a>
+<a name="466"><span class="lineNum">     466 </span>                :            :     }</a>
+<a name="467"><span class="lineNum">     467 </span>                :            : </a>
+<a name="468"><span class="lineNum">     468 </span>                :            :     /* ============ ACCESS CONTROL ============ */</a>
+<a name="469"><span class="lineNum">     469 </span>                :            :     /**</a>
+<a name="470"><span class="lineNum">     470 </span>                :            :      * @dev Reverts if the caller is not allowed to manage the requests and the options</a>
+<a name="471"><span class="lineNum">     471 </span>                :            :      */</a>
+<a name="472"><span class="lineNum">     472 </span>                :            :     function _authorizeRuleOperator() internal view virtual;</a>
+<a name="473"><span class="lineNum">     473 </span>                :            : }</a>
 </pre>
       </td>
     </tr>
