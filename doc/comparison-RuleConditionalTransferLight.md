@@ -70,6 +70,7 @@ If no line requires the full rule, prefer a light one: it has less code and no o
 | Between whitelisted addresses | Option, with a whitelist from CMTA/Rules | No | No |
 | Amount of zero | Always authorized, changes nothing | Needs an approval | Needs an approval |
 | `forcedTransfer` of the CMTAT | Rule not called | Rule not called | Rule not called |
+| `forcedTransfer` of an ERC-3643 token (T-REX) | Needs an approval, which the holder can cancel | Needs an approval, which only the operator can cancel | Not supported with ERC-3643 |
 
 ### Transfer performed by the rule
 

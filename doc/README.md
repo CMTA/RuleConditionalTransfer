@@ -246,14 +246,16 @@ An ERC-3643 token must use a RuleEngine, not the rule directly: the token binds 
 | `mint`, `batchMint` | `canTransfer`, then `created(to, value)` | Yes, unless `authorizedMintWithoutApproval` |
 | `burn`, `batchBurn` | `destroyed(from, value)` | Yes, unless `authorizedBurnWithoutApproval` |
 | `forcedTransfer` | `transferred(from, to, value)` | Yes, unlike with a CMTAT |
-| `recoveryAddress` | not called | No |
+| `recoveryAddress`, T-REX 4.2.0-beta1 | not called | No |
+| `recoveryAddress`, T-REX 4.1.3 | `transferred(from, to, value)`, as a forced transfer | Yes, for the whole balance |
 
 - The RuleEngine converts `created` and `destroyed` to `transferred`, with the zero address as sender or recipient.
 - The token calls `transferred`, `created` and `destroyed` after it has moved the tokens, instead of before: a refusal still reverts the whole transaction.
 - A refused transfer reverts with the error of the token (`TransferNotPossible`, or `ComplianceNotFollowed` for a mint). A refused burn or forced transfer reverts with the error of the rule.
 - **A holder can block a forced transfer or a burn**: they can cancel the approved request, or create it again, even if their address is frozen. To avoid it, freeze the holder first, then remove the need of a request: put both addresses in the [conditional whitelist](#conditional-whitelist) for a forced transfer, or activate `authorizedBurnWithoutApproval` for a burn. Undo it afterwards. The same applies to a burn with a CMTAT.
-- A recovery moves the whole balance of a wallet without any approval. The owner of the token can remove this right from an agent with `setAgentRestrictions`.
-- A recovery does not change the requests of the lost wallet. Reset those which are waiting or approved: they can be used if this wallet is registered and receives tokens again. The new wallet needs its own requests.
+- With T-REX 4.2.0-beta1, a recovery moves the whole balance of a wallet without any approval. The owner of the token can remove this right from an agent with `setAgentRestrictions`.
+- With T-REX 4.1.3, a recovery reverts without an approved request from the lost wallet to the new one, for the whole balance. Whoever controls the lost wallet can cancel this request, as for a forced transfer.
+- A recovery does not close the other requests of the lost wallet. Reset those which are waiting or approved: they can be used if this wallet is registered and receives tokens again. The new wallet needs its own requests.
 - With T-REX 4.2.0, the owner of the token can give a default allowance to a contract for all the holders (`setAllowanceForAll`). If it is given to the rule and the automatic transfer is active, a holder does not have to approve the rule: their request is enough. The operator can not transfer tokens without this request. An approval then reverts, with its whole batch, if the token refuses the transfer, for example to an address which is not verified: refuse this request instead.
 
 The ERC-3643 specification says that a mint bypasses the compliance rules. This rule still requires an approval for a mint, unless `authorizedMintWithoutApproval` is active: activate this option to follow the specification. The same applies to a burn with `authorizedBurnWithoutApproval`.
