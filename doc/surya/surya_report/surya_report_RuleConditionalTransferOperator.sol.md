@@ -5,7 +5,7 @@
 
 |  File Name  |  SHA-1 Hash  |
 |-------------|--------------|
-| ./abstract/RuleConditionalTransferOperator.sol | b6f2529e8a38e64709f5652adf40730fdeab8950 |
+| ./abstract/RuleConditionalTransferOperator.sol | 9f5138185d20bf0aec4242b52148b5901b588abe |
 
 
 ### Contracts Description Table
@@ -22,17 +22,22 @@
 | └ | setTimeLimit | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | setAutomaticApproval | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | createTransferRequestWithApproval | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | createTransferRequestWithLockedApproval | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | changeLockDeadline | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | approveTransferRequest | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | approveTransferRequestWithId | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | resetRequestStatus | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | approveTransferRequestBatchWithId | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | approveTransferRequestBatch | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | createTransferRequestWithApprovalBatch | Public ❗️ | 🛑  | onlyRuleOperator |
+| └ | createTransferRequestWithLockedApprovalBatch | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | resetRequestStatusBatch | Public ❗️ | 🛑  | onlyRuleOperator |
 | └ | _approveTransferRequestWithId | Internal 🔒 | 🛑  | |
 | └ | _resetRequestStatusWithId | Internal 🔒 | 🛑  | |
 | └ | _approveTransferRequestKeyElement | Internal 🔒 | 🛑  | |
 | └ | _createTransferRequestWithApproval | Internal 🔒 | 🛑  | |
+| └ | _createTransferRequestWithLockedApproval | Internal 🔒 | 🛑  | |
+| └ | _setLocked | Internal 🔒 | 🛑  | |
 | └ | _registerRequest | Internal 🔒 | 🛑  | |
 | └ | _setApproved | Internal 🔒 | 🛑  | |
 | └ | _resetRequestStatus | Internal 🔒 | 🛑  | |
@@ -40,6 +45,7 @@
 | └ | _automaticTransfer | Internal 🔒 | 🛑  | |
 | └ | _updateProcessedTransfer | Internal 🔒 | 🛑  | |
 | └ | _isAutomaticallyApproved | Internal 🔒 |   | |
+| └ | _isLocked | Internal 🔒 |   | |
 | └ | _isExempt | Internal 🔒 |   | |
 | └ | _checkRequestId | Internal 🔒 |   | |
 | └ | _requestKey | Internal 🔒 |   | |

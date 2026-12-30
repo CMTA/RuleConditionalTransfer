@@ -14,7 +14,7 @@ describe("Hardhat smoke test", function () {
     it(`compiles, deploys and uses ${name}`, async function () {
       const [admin, holder, recipient, engine] = await ethers.getSigners();
       const rule = await ethers.deployContract(name, [admin.address, ethers.ZeroAddress, engine.address, OPTIONS]);
-      expect(await rule.version()).to.equal("0.2.0");
+      expect(await rule.version()).to.equal("0.3.0");
 
       await rule.connect(holder).createTransferRequest(recipient.address, 10);
       expect(await rule.detectTransferRestriction(holder.address, recipient.address, 10)).to.equal(46n);
