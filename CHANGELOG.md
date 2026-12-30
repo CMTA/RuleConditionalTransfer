@@ -33,7 +33,7 @@ Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1
 - Solidity 0.8.39, EVM version *osaka*
 - CMTAT v3.3.0 (v3.0.0 also tested), RuleEngine v3.0.0-rc7, Rules v0.7.0
 - OpenZeppelin Contracts and Contracts Upgradeable v5.7.0, forge-std v1.18.0
-- ERC-3643 4.2.0-beta1, for the tests only
+- ERC-3643 4.2.0-beta1 and T-REX 5.0.2, for the tests only
 - The dependencies are now git submodules, and the project can also be compiled with Hardhat
 
 ### Added
@@ -72,6 +72,7 @@ Migration to RuleEngine v3.0.0-rc7 and CMTAT v3.3.0. The requests of a rule v0.1
 
 - Both versions, both topologies and two versions of CMTAT, meta-transactions, fuzzing and invariants
 - Real ERC-3643 token (T-REX) behind a RuleEngine, for both versions, with the Foundry profile `erc3643`
+- T-REX 5.0.2: the complete token is not compatible with a RuleEngine, its ERC-3643 part is
 - Smoke test with Hardhat
 
 ### Documentation

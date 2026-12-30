@@ -121,7 +121,7 @@ One rule serves only one token. Follow the [deployment steps](./doc/README.md#de
 | :--- | :--- | :--- | :--- | :--- |
 | **v0.2.0** (current) | [v3.3.0](https://github.com/CMTA/CMTAT/releases/tag/v3.3.0), also tested with [v3.0.0](https://github.com/CMTA/CMTAT/releases/tag/v3.0.0) | [v3.0.0-rc7](https://github.com/CMTA/RuleEngine/releases/tag/v3.0.0-rc7) | [v0.7.0](https://github.com/CMTA/Rules/releases/tag/v0.7.0) | [v5.7.0](https://github.com/OpenZeppelin/openzeppelin-contracts/releases/tag/v5.7.0) |
 
-It is also tested with a real ERC-3643 token (T-REX 4.2.0-beta1), behind a RuleEngine. See [ERC-3643](./doc/README.md#erc-3643).
+It is also tested with a real ERC-3643 token (T-REX 4.2.0-beta1), behind a RuleEngine. The complete token of T-REX v5 is not compatible with a RuleEngine. See [ERC-3643](./doc/README.md#erc-3643).
 
 The contracts are compiled with Solidity 0.8.39 and the EVM version *osaka*. Check that the target chain supports it. Otherwise, change `evm_version` in `foundry.toml` and `evmVersion` in `hardhat.config.js`.
 
@@ -136,7 +136,7 @@ forge test
 FOUNDRY_PROFILE=erc3643 forge test
 ```
 
-The last command runs the tests with an ERC-3643 token, which requires another version of Solidity.
+The last command runs the tests with the ERC-3643 tokens, which require another version of Solidity.
 
 The contracts can also be compiled with Hardhat, which requires Foundry to be installed:
 

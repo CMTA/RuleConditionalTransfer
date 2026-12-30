@@ -234,13 +234,15 @@ The rule is tested with CMTAT v3.3.0 and v3.0.0, in both topologies, and behaves
 
 ### ERC-3643
 
+This section describes T-REX v4, the usual implementation of ERC-3643. **The complete token of T-REX v5 is not compatible**, see [T-REX v5](#t-rex-v5).
+
 An ERC-3643 token must use a RuleEngine, not the rule directly: the token binds itself to its compliance contract, which the rule refuses by default. To install the rule:
 
 1. `rule.bindRuleEngine(ruleEngine)` (or the constructor) and `ruleEngine.addRule(rule)`
 2. `ruleEngine.setTokenSelfBindingApproval(token, true)`
 3. `token.setCompliance(ruleEngine)`, or `token.init` for a new token. Do not call `ruleEngine.bindToken` before: the token does it, and a second binding reverts.
 
-| **Operation (T-REX)** | **Call to the RuleEngine** | **Approval needed** |
+| **Operation (T-REX v4)** | **Call to the RuleEngine** | **Approval needed** |
 | :--- | :--- | :--- |
 | `transfer`, `transferFrom`, `batchTransfer` | `canTransfer`, then `transferred(from, to, value)`, without the spender | Yes, one per transfer |
 | `mint`, `batchMint` | `canTransfer`, then `created(to, value)` | Yes, unless `authorizedMintWithoutApproval` |
@@ -260,7 +262,25 @@ An ERC-3643 token must use a RuleEngine, not the rule directly: the token binds 
 
 The ERC-3643 specification says that a mint bypasses the compliance rules. This rule still requires an approval for a mint, unless `authorizedMintWithoutApproval` is active: activate this option to follow the specification. The same applies to a burn with `authorizedBurnWithoutApproval`.
 
-Both versions of the rule are tested behind a RuleEngine with the token of [ERC-3643 4.2.0-beta1](https://github.com/ERC-3643/ERC-3643/tree/a708758313f7589c6709c29d003f73b6db24663a), the version used by the tests of the RuleEngine. The stable version, 4.1.3, is not tested. See [TOOLCHAIN.md](./TOOLCHAIN.md#foundry) to run these tests.
+Both versions of the rule are tested behind a RuleEngine with the token of [ERC-3643 4.2.0-beta1](https://github.com/ERC-3643/ERC-3643/tree/a708758313f7589c6709c29d003f73b6db24663a), the version used by the tests of the RuleEngine. The last stable version of T-REX v4, 4.1.3, is not tested. See [TOOLCHAIN.md](./TOOLCHAIN.md#foundry) to run these tests.
+
+#### T-REX v5
+
+**Do not use a RuleEngine, and therefore this rule, with the complete token of T-REX v5** (`Token`, tested with [5.0.2](https://github.com/T-REX-Network/T-REX/tree/f86b7e68dadd1be1ff6af59f4e07eedf9c0cd596)). This token calls functions which only the compliance contract of T-REX v5 has:
+
+| **Operation (T-REX 5.0.2)** | **Complete token (`Token`)** | **ERC-3643 part only (`ERC3643Token`)** |
+| :--- | :--- | :--- |
+| `setCompliance(ruleEngine)` | Reverts | Accepted |
+| `transfer`, `mint`, `burn` | Same as T-REX v4 | Same as T-REX v4 |
+| `identityTransfer` | Needs an approval, as `transfer` | Does not exist |
+| `transferFrom`, automatic transfer of the rule | Always reverts (`canSpenderCall` is missing) | Same as T-REX v4 |
+| `forcedTransfer` | Always reverts (`agentTransferred` is missing) | Same as T-REX v4 |
+| `recoveryAddress` | Always reverts (`agentTransferred` is missing) | Needs an approval for the whole balance, as T-REX 4.1.3 |
+
+- `init` does not check the compliance contract: it accepts a RuleEngine without any error, and the first transfers work. The compliance contract can then only be replaced if the whole supply is burned first.
+- `init` does not bind the token to the compliance contract, unlike T-REX v4: call `ruleEngine.bindToken(token)`.
+- The abstract contract `ERC3643Token` of T-REX v5 can be used to build a token which works with a RuleEngine.
+- To use this rule with the complete token, a compliance module for T-REX v5 which calls the rule would be necessary. It does not exist in this project. Do not only add empty functions `canSpenderCall` and `agentTransferred` to a RuleEngine: forced transfers, recoveries and transfers to another chain would no longer ask the rule.
 
 ### Interfaces (ERC-165)
 
